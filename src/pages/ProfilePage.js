@@ -8,16 +8,14 @@ export default function ProfilePage({ preferences, feishu = {} }) {
     <div class="page profile-page">
       <section class="hero-panel compact-hero">
         <div class="brand-lockup">
-          <p class="hero-kana">MY SETTINGS</p>
           <h2>我的</h2>
-          <p>默认偏好、隐私数据和使用说明都放这里。</p>
         </div>
       </section>
 
       <section class="profile-section">
         <h2>我的吵架偏好</h2>
         ${PreferenceGroup("默认语气", "tone", toneOptions, preferences.tone)}
-        ${PreferenceGroup("默认攻击强度", "strength", strengthOptions, preferences.strength)}
+        ${PreferenceGroup("默认强度", "strength", strengthOptions, preferences.strength)}
         ${PreferenceGroup("默认回复长度", "length", lengthOptions, preferences.length)}
         ${PreferenceGroup("主线锁定", "mainlineLock", mainlineOptions, preferences.mainlineLock)}
       </section>
@@ -32,16 +30,14 @@ export default function ProfilePage({ preferences, feishu = {} }) {
 
       <section class="profile-section">
         <h2>隐私数据</h2>
-        <div class="list-strip static-strip">聊天内容：仅用于当前 Demo 预览</div>
-        <div class="list-strip static-strip">测试结果：保存在浏览器 localStorage</div>
+        <div class="list-strip static-strip">聊天内容：发送至 AI 服务生成回复</div>
+        <div class="list-strip static-strip">历史记录和测试结果：保存在本机浏览器</div>
         <div class="list-strip static-strip">敏感信息：粘贴前建议删掉姓名、电话、地址</div>
       </section>
 
       <section class="profile-section">
         <h2>使用说明</h2>
-        <div class="list-strip static-strip">对方说一句，你输入一句，App 一轮一轮帮你接话</div>
-        <div class="list-strip static-strip">先看话术分析，再选稳妥版、强硬版或嘴替版</div>
-        <div class="list-strip static-strip">重点是守住主线，不是把冲突无限升级</div>
+        <div class="list-strip static-strip">守住主线，不升级冲突</div>
         <button class="list-strip" data-action="reset-onboarding">重新查看新手攻略</button>
       </section>
 
@@ -59,11 +55,10 @@ function FeishuSettingsSheet(feishu) {
           <button class="tiny-button" data-action="close-feishu-settings">关闭</button>
         </div>
         <div class="sheet-body-scroll">
-        <p class="settings-copy">把 AI 生成的嘴替回复发送到飞书群，或配置飞书机器人自动回复。</p>
 
         <div class="feishu-settings-block">
           <h3>发送到飞书群</h3>
-          <p>推送模式：把 App 里生成的回怼发到飞书群。</p>
+          <p>测试发送会向该群发送消息。</p>
           <label class="field">
             <span>飞书群 Webhook URL</span>
             <input
@@ -83,7 +78,7 @@ function FeishuSettingsSheet(feishu) {
 
         <div class="feishu-settings-block">
           <h3>飞书自动回复机器人</h3>
-          <p>自动回复模式：群里 @机器人，机器人自动调用 AI 回复。需要飞书企业自建应用权限。</p>
+          <p>群里 @机器人后自动回复，需飞书企业自建应用权限。</p>
           <ul class="feishu-check-list">
             <li>企业自建应用</li>
             <li>机器人能力</li>

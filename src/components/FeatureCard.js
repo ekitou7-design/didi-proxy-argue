@@ -7,7 +7,6 @@ export default function FeatureCard(feature) {
       <div>
         <h3>${feature.title}</h3>
         <p>${feature.desc}</p>
-        <span class="enter-pill">${feature.tone}</span>
       </div>
       <span class="feature-arrow">›</span>
     </button>

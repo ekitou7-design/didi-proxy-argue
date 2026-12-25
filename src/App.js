@@ -903,7 +903,6 @@ export default class App {
               <img src="/public/app-logo.svg" alt="" />
             </button>
             <div>
-              <p class="eyebrow">对方说一句，我帮你接一句</p>
               <h1>${pageTitles[page]}</h1>
             </div>
             <button class="mini-sticker danger" data-page="persona">替</button>

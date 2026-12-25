@@ -18,7 +18,7 @@ export default function RecordsPage({ temp, proxyPersona, training, records: rec
     <div class="page records-page">
       <section class="profile-section">
         <h2>全部历史记录</h2>
-        <p class="section-note">按来源归档，只保存真实对话；配置项会作为标签展示。</p>
+        <p class="section-note">仅保存真实对话。</p>
       </section>
 
       ${RECORD_GROUPS.map((group) => RecordGroup(group, groups[group.key], expandedRecordIds)).join("")}
@@ -46,7 +46,7 @@ function RecordGroup(group, records = [], expandedRecordIds = []) {
       ${
         records.length
           ? records.map((record) => RecordCard(record, group.key, expandedRecordIds)).join("")
-          : `<p class="records-empty-note">${escapeHtml(group.empty)}</p>`
+          : ""
       }
     </section>
   `;

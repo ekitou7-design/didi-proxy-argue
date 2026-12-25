@@ -9,8 +9,8 @@ export const navItems = [
 export const features = [
   {
     key: "temp",
-    title: "临时代吵",
-    desc: "陌生人、商家、网友、客服都能用。对方说一句，你告诉我一句，App 帮你实时接话。",
+    title: "临时吵",
+    desc: "输入对方的话，即时生成回复。",
     tone: "开一局临时冲突",
     mark: "实时",
     color: "pink"
@@ -18,7 +18,7 @@ export const features = [
   {
     key: "persona",
     title: "专属嘴替",
-    desc: "保存熟人关系档案，记住你们的矛盾、你的风格和不能越过的表达边界。",
+    desc: "按你的说话方式生成回复。",
     tone: "选档案或新建开吵",
     mark: "嘴替",
     color: "blue"
@@ -26,7 +26,7 @@ export const features = [
   {
     key: "training",
     title: "吵架训练场",
-    desc: "开放输入你想练的场景，系统扮演对方，多轮练习不被带偏。",
+    desc: "模拟对练，挑战学术人格。",
     tone: "开始训练",
     mark: "训练",
     color: "yellow"

@@ -23,7 +23,7 @@ function TempSettings(session) {
         <div class="hud-copy-scroll">
           <span class="persona-kicker">当前临时场景</span>
           <h2>${escapeHtml(scenario?.title || session.who || "临时对手")}</h2>
-          <p>${escapeHtml(scenario?.background || session.context || "先补一下前情，嘴替才好接话。")}</p>
+          ${scenario?.background || session.context ? `<p>${escapeHtml(scenario?.background || session.context)}</p>` : ""}
         </div>
         <div class="temp-settings-actions">
           <button class="secondary-button warm random-scenario-button" data-action="generate-temp-scenario" data-tour="temp-generate-scenario" ${session.scenarioStatus === "loading" ? "disabled" : ""}>
@@ -51,14 +51,14 @@ function TempSettingsSheet(session) {
         <div class="sheet-body-scroll">
         ${session.generatedScenario ? TempScenarioSummary(session.generatedScenario) : ""}
         <div class="settings-grid">
-          ${SmallField("和谁吵", "temp.who", session.who, "用户自己填写，例如：客服、同学、对象、室友")}
-          ${SmallField("对方说了什么", "temp.latest", session.latest, "把对方刚刚说的话放这里")}
-          ${SmallField("前情提要", "temp.context", session.context, "简单说一下为什么吵起来", "wide")}
-          ${SmallField("我的诉求", "temp.goal", session.goal, "写清楚这次想达到什么，例如：要求退款、要求道歉、讲清责任", "wide")}
+          ${SmallField("和谁吵", "temp.who", session.who, "例如：客服、同学、室友")}
+          ${SmallField("对方说了什么", "temp.latest", session.latest, "对方的原话")}
+          ${SmallField("前情提要", "temp.context", session.context, "为什么吵起来？", "wide")}
+          ${SmallField("我的诉求", "temp.goal", session.goal, "例如：退款、道歉、明确责任", "wide")}
         </div>
         <div class="settings-inline-groups" data-tour="temp-intensity">
           <div>
-            <span class="mini-field-title">攻击力</span>
+            <span class="mini-field-title">语气强度</span>
             ${ChipGroup("tone", toneOptions, session.tone, "intensity")}
           </div>
         </div>
@@ -92,7 +92,7 @@ function TempChatPanel(session) {
         ${
           visibleRounds.length
             ? visibleRounds.map(ChatRound).join("")
-            : EmptyConversationState("当前还没有对话。", "输入对方新一句后，这里只显示真实对话和生成回复。")
+            : EmptyConversationState("暂无对话")
         }
       </div>
     </section>
@@ -103,7 +103,7 @@ function EmptyConversationState(title, text) {
   return `
     <div class="conversation-empty-state">
       <strong>${escapeHtml(title)}</strong>
-      <p>${escapeHtml(text)}</p>
+      ${text ? `<p>${escapeHtml(text)}</p>` : ""}
     </div>
   `;
 }
@@ -122,7 +122,7 @@ function ChatRound(round) {
           : ReplyBubbles(bestReply)
       }
       <details class="round-more">
-        <summary>看分析和备选</summary>
+        <summary>分析与备选</summary>
         <div class="ai-source-row">${AiSourceBadge(round.source, "真实 AI")}</div>
         <div class="temp-result-block">
           <h3>对方话术</h3>
@@ -158,7 +158,7 @@ function ReplyBubbles(text) {
 function TempInputBar(session) {
   return `
     <section class="realtime-input-bar">
-      <textarea data-session-input="temp" data-enter-action="temp-reply" data-tour="temp-opponent-input" placeholder="输入对方新一句，或写下你想表达的意思">${escapeHtml(session.input)}</textarea>
+      <textarea data-session-input="temp" data-enter-action="temp-reply" data-tour="temp-opponent-input" placeholder="对方的话，或你想表达的意思">${escapeHtml(session.input)}</textarea>
       <div class="temp-input-actions">
         <button class="secondary-button warm" data-action="temp-reply-intent" data-tour="temp-reply-intent" ${session.isSubmitting ? "disabled" : ""}>
           按我的意思
@@ -176,7 +176,7 @@ function ReplyOption(reply) {
     <div class="reply-option">
       <strong>${escapeHtml(reply.label)}</strong>
       <p>${escapeHtml(reply.text)}</p>
-      <button class="mini-copy" data-copy-reply="${escapeAttr(reply.text)}">复制发送</button>
+      <button class="mini-copy" data-copy-reply="${escapeAttr(reply.text)}">复制</button>
     </div>
   `;
 }

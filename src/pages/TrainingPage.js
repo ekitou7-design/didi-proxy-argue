@@ -19,9 +19,7 @@ function TrainingIdlePage(session) {
     return `
       <div class="page training-mode-lobby">
         <header class="training-lobby-heading">
-          <span class="training-lobby-kicker">TRAINING ARENA <i></i> 对战大厅</span>
           <h2>今天想怎么吵？</h2>
-          <p>选择你的训练模式，和 AI 同学过几招。</p>
         </header>
         <div class="training-lobby-modes">
           <button class="training-lobby-card training-lobby-ordinary" data-chip-session="training" data-chip-field="trainingMode" data-chip-value="ordinary">
@@ -37,11 +35,11 @@ function TrainingIdlePage(session) {
               <path d="M176 38v22m0 10v2" stroke-width="6"/>
             </svg>
             <strong>普通吵架训练</strong>
-            <span class="training-lobby-copy">自定场景、角色和目标，<br>练出你的回怼能力。</span>
+            <span class="training-lobby-copy">自定场景和角色，<br>与 AI 多轮对练。</span>
             <span class="training-lobby-cta">进入训练 <b aria-hidden="true">↗</b></span>
           </button>
           <button class="training-lobby-card training-lobby-academic" data-action="start-academic-training">
-            <span class="training-lobby-card-top"><b>02</b> 24种人格 · 新玩法</span>
+            <span class="training-lobby-card-top"><b>02</b> 24种人格</span>
             <svg class="training-lobby-art" viewBox="0 0 240 140" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
               <path d="m34 24 3-10 4 10 10 4-10 3-4 11-3-11-10-3z" fill="#ffe06a"/>
               <path d="m203 100 3-9 4 9 9 4-9 3-4 10-3-10-9-3z" fill="#ffe06a"/>
@@ -53,14 +51,14 @@ function TrainingIdlePage(session) {
               <circle cx="91" cy="38" r="5" fill="#21140f" stroke="none"/><circle cx="117" cy="38" r="5" fill="#21140f" stroke="none"/><circle cx="143" cy="38" r="5" fill="#21140f" stroke="none"/>
             </svg>
             <strong>学术人格挑战</strong>
-            <span class="training-lobby-copy">五个独立的校园场景，<br>每幕接一句，聊出你的学术人格。</span>
+            <span class="training-lobby-copy">五个校园场景，<br>每幕答一句，解锁学术人格。</span>
             <span class="training-lobby-cta">开始挑战 <b aria-hidden="true">↗</b></span>
           </button>
         </div>
       </div>
     `;
   }
-  const back = `<button class="tiny-button training-back-button" data-chip-session="training" data-chip-field="trainingMode" data-chip-value="" ${session.scenarioStatus === "loading" ? "disabled" : ""}>返回选择模式</button>`;
+  const back = `<button class="tiny-button training-back-button" data-chip-session="training" data-chip-field="trainingMode" data-chip-value="" ${session.scenarioStatus === "loading" ? "disabled" : ""}>选择模式</button>`;
   if (session.trainingMode === "ordinary") {
     const config = getGameConfig(session);
     return `
@@ -78,7 +76,7 @@ function TrainingIdlePage(session) {
         <div class="card-title-row">
           <div>
             <h2>学术人格挑战</h2>
-            <p>五个随机的校园场景，每个场景只需回复一句，看看你是哪种学术人格。</p>
+            <p>五个随机场景，每幕答一句。</p>
           </div>
         </div>
         <button class="primary-button compact-full-button" data-action="start-academic-training">直接开始挑战</button>
@@ -114,8 +112,7 @@ function TrainingStartSettings(session, config) {
     <section class="training-start-settings">
       <div class="card-title-row">
         <div>
-          <span class="persona-kicker">本局配置</span>
-          <h2>创建一局训练</h2>
+          <h2>本局配置</h2>
         </div>
       </div>
 
@@ -123,17 +120,15 @@ function TrainingStartSettings(session, config) {
         "本局剧情",
         "training.gameConfig.contextSummary",
         trainingStoryValue(config),
-        "描述这局发生了什么、双方关系、冲突事件和当前局面。"
+        "双方是什么关系？发生了什么？"
       )}
 
       <div class="training-setting-group">
-        <h3>我想守住的主线</h3>
-        ${TrainingTextArea("主线", "training.gameConfig.userMainline", config.userMainline, "例如：我不是在争态度，我要对方承认失约并给出补救方案。")}
+        ${TrainingTextArea("要守住的主线", "training.gameConfig.userMainline", config.userMainline, "例如：承认失约，并给出补救方案。")}
       </div>
 
       <div class="training-setting-group">
         <h3>本局角色</h3>
-        <p class="training-setting-note">系统会给双方生成昵称：有理方负责提出要求，理亏方负责辩解转移。你可以改成室友、同事、男朋友等更具体的称呼。</p>
         <div class="training-role-edit-grid">
           ${RoleEditor(roleTitle("A"), "roleA", config.roleA, "A")}
           ${RoleEditor(roleTitle("B"), "roleB", config.roleB, "B")}
@@ -147,8 +142,7 @@ function TrainingStartSettings(session, config) {
           ${RoleChoice("A", config)}
           ${RoleChoice("B", config)}
         </div>
-        <p class="training-setting-note">你选择其中一个角色练习发言，AI 对手自动扮演另一方。</p>
-        ${config.playerRoleKey === "B" ? `<p class="training-setting-note">反派抗压模式：AI 会扮演有理方，试图说服你承认问题、让步或停止转移话题。</p>` : ""}
+        ${config.playerRoleKey === "B" ? `<p class="training-setting-note">反派抗压：AI 扮演有理方，试图说服你让步。</p>` : ""}
       </div>
 
       ${AdvancedTrainingSettings(session, config)}
@@ -353,8 +347,8 @@ function TrainingPlayingPage(session) {
           <div class="training-hud-head">
             <div>
               <span class="persona-kicker">学术人格挑战</span>
-              <h2>${session.isSubmitting ? "准备五个新场景…" : "场景暂未就绪"}</h2>
-              <p role="status">${escapeHtml(session.scenarioMessage || "AI 正在创作新的校园故事。")}</p>
+              <h2 role="status">${session.isSubmitting ? "准备五个新场景…" : "场景暂未就绪"}</h2>
+              ${!session.isSubmitting && session.scenarioMessage ? `<p role="status">${escapeHtml(session.scenarioMessage)}</p>` : ""}
             </div>
             <button class="tiny-button" data-action="reset-training-game">退出挑战</button>
           </div>
@@ -384,7 +378,7 @@ function AcademicTrainingHud(session) {
         <div>
           <span class="persona-kicker">学术人格挑战</span>
           <h2>${escapeHtml(scene.title)}</h2>
-          <p>第 ${index + 1} / ${scenes.length} 回合 · 每幕只需回答一句</p>
+          <p>第 ${index + 1} / ${scenes.length} 回合</p>
         </div>
         <div class="training-status-actions">
           <button class="tiny-button" data-action="finish-training-game" ${session.isSubmitting ? "disabled" : ""}>结束并查看</button>
@@ -446,7 +440,7 @@ function TrainingChatPanel(session) {
                 const narration = session.academic && message.narration ? `<p class="academic-narration">${escapeHtml(message.narration).replace(/\n/g, "<br>")}</p>` : "";
                 return narration + MessageBubble(message, session.feedbacks, index, config, session.academic ? scene?.opponent || academicOpponent : "");
               }).join("")
-            : EmptyConversationState("当前还没有对话。", "开始对练或发送回复后，这里只显示本轮真实训练对话。")
+            : EmptyConversationState("暂无对话")
         }
       </div>
     </section>
@@ -457,7 +451,7 @@ function EmptyConversationState(title, text) {
   return `
     <div class="conversation-empty-state">
       <strong>${escapeHtml(title)}</strong>
-      <p>${escapeHtml(text)}</p>
+      ${text ? `<p>${escapeHtml(text)}</p>` : ""}
     </div>
   `;
 }
@@ -605,7 +599,7 @@ function ensureImportMetaEnv() {
 function TrainingInputBar(session) {
   return `
     <section class="realtime-input-bar training-input-boundary">
-      <textarea data-session-input="training" data-enter-action="training-submit" placeholder="${session.academic ? "根据这个场景，写一句你会说的话…" : "以当前练习视角发言"}"${session.academic ? ` aria-label="回复学术挑战中的同学" maxlength="2000"${session.isSubmitting ? " readonly" : ""}` : ""}>${escapeHtml(session.input)}</textarea>
+      <textarea data-session-input="training" data-enter-action="training-submit" placeholder="${session.academic ? "写一句你的回应…" : "输入回复…"}"${session.academic ? ` aria-label="回复学术挑战中的同学" maxlength="2000"${session.isSubmitting ? " readonly" : ""}` : ""}>${escapeHtml(session.input)}</textarea>
       <button class="primary-button" data-action="training-submit" data-tour="training-submit" ${session.isSubmitting ? "disabled" : ""}>
         ${session.isSubmitting ? "判断中..." : session.academic && session.input && session.scenarioMessage.startsWith("AI 调用失败") ? "重试" : "发送"}
       </button>
@@ -673,7 +667,7 @@ function AcademicTrainingResult(session) {
           <div class="academic-result-chart">${AcademicRadar(results)}</div>
         </div>
         ${candidates.length > 1 ? `
-          <p>哪句话更像你？这两种人格同样接近，当前结果已可保存，也可选一句确认。</p>
+          <p>哪句话更像你？两种人格同分，可直接保存或选择确认。</p>
           <div class="training-review-actions">
             ${candidates.map((candidate) => `<button class="secondary-button" data-action="confirm-academic-personality" data-persona-id="${candidate.id}">${escapeHtml(candidate.keyword)}</button>`).join("")}
           </div>
@@ -682,7 +676,7 @@ function AcademicTrainingResult(session) {
           <button class="primary-button" data-action="save-academic-persona">保存为专属嘴替</button>
           <button class="secondary-button warm" data-action="start-academic-training">再来一局</button>
         </div>
-        <p class="academic-result-note">基于《南研万象》原图鉴维度设计的趣味衍生测验，未经科学验证为等效量表。${insufficient ? (observed === 0 ? " 本次为娱乐默认匹配。" : " 本次为基于当前对话的趣味匹配。") : ""}</p>
+        <p class="academic-result-note">基于《南研万象》图鉴的趣味测验，未经科学验证。${insufficient ? (observed === 0 ? " 本次为娱乐默认匹配。" : " 本次为基于当前对话的趣味匹配。") : ""}</p>
       </section>
       <details class="academic-result-details">
         <summary>五维行为依据 <span>${observed} / 5 项已观察</span></summary>

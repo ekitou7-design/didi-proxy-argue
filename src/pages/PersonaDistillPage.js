@@ -6,7 +6,7 @@ export default function PersonaDistillPage(state) {
       <section class="flow-hero persona-intro">
         <div>
           <strong>多格式人格蒸馏</strong>
-          <p>把聊天记录、剧本、语录或结构化样本交给嘴替，让它学习你的表达习惯。</p>
+          <p>上传或粘贴材料，让嘴替学习你的表达方式。</p>
         </div>
         <button class="tiny-button" data-page="persona">返回</button>
       </section>
@@ -32,12 +32,12 @@ export default function PersonaDistillPage(state) {
 
 function DistillEntryCards(activeType) {
   const entries = [
-    { type: "text", title: "上传 txt / md", desc: "按纯文本读取", tone: "TXT" },
+    { type: "text", title: "上传 txt / md", desc: "", tone: "TXT" },
     { type: "paste", title: "粘贴聊天记录", desc: "聊天、剧本、语录", tone: "粘" },
-    { type: "csv", title: "上传 csv", desc: "字段样本训练", tone: "CSV" },
-    { type: "json", title: "上传 json", desc: "结构化人格样本", tone: "JSON" },
-    { type: "image", title: "上传聊天截图", desc: "beta / 即将支持", tone: "图", placeholder: "截图识别将在后续版本支持，目前请先复制文字粘贴。" },
-    { type: "media", title: "上传音频 / 视频", desc: "beta / 即将支持", tone: "音", placeholder: "音视频转写将在后续版本支持，目前请先粘贴转写文本。" }
+    { type: "csv", title: "上传 csv", desc: "", tone: "CSV" },
+    { type: "json", title: "上传 json", desc: "", tone: "JSON" },
+    { type: "image", title: "上传聊天截图", desc: "即将支持", tone: "图", placeholder: "截图识别将在后续版本支持，目前请先复制文字粘贴。" },
+    { type: "media", title: "上传音频 / 视频", desc: "即将支持", tone: "音", placeholder: "音视频转写将在后续版本支持，目前请先粘贴转写文本。" }
   ];
   return `
     <div class="distill-entry-grid">
@@ -54,7 +54,7 @@ function DistillEntryCards(activeType) {
             >
               <span>${escapeHtml(entry.tone)}</span>
               <strong>${escapeHtml(entry.title)}</strong>
-              <small>${escapeHtml(entry.desc)}</small>
+              ${entry.desc ? `<small>${escapeHtml(entry.desc)}</small>` : ""}
             </button>
           `;
         })
@@ -75,8 +75,6 @@ function DistillInputPanel(state) {
 function TextFileInputPanel(upload) {
   return `
     <section class="upload-strip distill-source-panel">
-      <strong>上传 txt / md 文件</strong>
-      <p>txt / md 都按纯文本读取，也可以上传后在下方继续编辑。</p>
       <label class="file-button">
         <span>选择 txt / md 文件</span>
         <input type="file" accept=".txt,.md,text/plain,text/markdown" data-file-input="persona-distill-text" data-distill-format="text" />
@@ -100,7 +98,6 @@ function PasteInputPanel(upload) {
 function CsvInputPanel(upload) {
   return `
     <section class="upload-strip distill-source-panel">
-      <strong>上传 csv 文件</strong>
       <p>支持 scene, opponent, reply, intensity, strategy；或 场景, 对方说, 回复, 强度, 策略。</p>
       <label class="file-button">
         <span>选择 csv 文件</span>
@@ -115,8 +112,7 @@ function CsvInputPanel(upload) {
 function JsonInputPanel(upload) {
   return `
     <section class="upload-strip distill-source-panel">
-      <strong>上传 json 文件</strong>
-      <p>支持 personaName、styleTags 和 examples 数组，前端会组合成训练文本。</p>
+      <p>支持 personaName、styleTags、examples 数组。</p>
       <label class="file-button">
         <span>选择 json 文件</span>
         <input type="file" accept=".json,application/json" data-file-input="persona-distill-json" data-distill-format="json" />
@@ -132,7 +128,7 @@ function TrainingTextPreview(value) {
     "训练文本预览",
     "proxyPersona.upload.chatText",
     value,
-    "上传或粘贴后，这里会显示最终送去蒸馏的文本。",
+    "可编辑的训练文本",
     "chat-log-input"
   );
 }

@@ -59,9 +59,9 @@ export function DesktopSidebar(state) {
           <section class="desktop-panel">
             <h2>当前人格</h2>
             <p>${profile ? escapeHtml(getProfileName(profile)) : "还没创建嘴替人格"}</p>
-            <div class="desktop-tag-row">
+            ${profile ? `<div class="desktop-tag-row">
               ${getProfileTagsForLayout(profile).map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}
-            </div>
+            </div>` : ""}
           </section>
         `
     }
@@ -69,12 +69,9 @@ export function DesktopSidebar(state) {
 }
 
 export function DesktopContextPanel(state) {
-  if (state.page === "home") return SimpleDesktopContext("滴滴代吵", "有气势，不越界；有逻辑，不内耗。");
-  if (state.page === "personaDistill" || state.page === "personaTest") return SimpleDesktopContext("专属嘴替", "创建自己的嘴替人格，再让它按你的方式接话。");
+  if (["home", "personaDistill", "personaTest", "records", "profile"].includes(state.page)) return "";
   if (state.page === "persona") return PersonaDesktopContext(state.proxyPersona);
   if (state.page === "training") return TrainingDesktopContext(state.training);
-  if (state.page === "records") return SimpleDesktopContext("记录", "这里会沉淀你的临时吵、专属嘴替和训练结果。");
-  if (state.page === "profile") return SimpleDesktopContext("我的", "管理偏好、飞书同步和后续账号设置。");
   return TempDesktopContext(state.temp);
 }
 
@@ -106,9 +103,9 @@ export function PersonaDesktopContext(proxyPersona) {
       <h2>嘴替人格</h2>
       <div class="context-body-scroll">
       <p>${profile ? escapeHtml(getProfileName(profile)) : "还没有专属嘴替"}</p>
-      <div class="desktop-tag-row">
+      ${profile ? `<div class="desktop-tag-row">
         ${getProfileTagsForLayout(profile).map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}
-      </div>
+      </div>` : ""}
       <div data-tour="persona-reply-settings" data-tour-priority="1">
         <h3>生成策略</h3>
         ${DesktopChipGroup("proxyPersona.replyForm", "mode", proxyReplyModes, proxyPersona.replyForm.mode)}
@@ -145,10 +142,6 @@ export function TrainingDesktopContext(training) {
       })}
     </section>
   `;
-}
-
-export function SimpleDesktopContext(title, text) {
-  return `<section class="desktop-panel context-panel"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(text)}</p></section>`;
 }
 
 export function DesktopField(label, path, value, placeholder) {
@@ -189,7 +182,7 @@ function ConversationLifecycleControls({ finishAction, clearAction, hasConversat
           清空对话
         </button>
       </div>
-      <p>${hasConversation ? "结束本轮会保存真实对话到历史记录。" : "当前没有可保存的对话。"}</p>
+      <p>${hasConversation ? "结束本轮后保存对话记录。" : "暂无对话。"}</p>
     </div>
   `;
 }

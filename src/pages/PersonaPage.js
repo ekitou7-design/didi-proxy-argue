@@ -26,8 +26,7 @@ function PersonaHeader(profile) {
       <section class="persona-header-card empty-profile-card">
         <div class="hud-copy-scroll">
           <span class="persona-kicker">当前嘴替</span>
-          <h2>你还没有专属嘴替</h2>
-          <p>先创建一个嘴替人格，再让它帮你说话。</p>
+          <h2>还没有专属嘴替</h2>
         </div>
         <div class="persona-header-actions">
           <button class="secondary-button compact-action" data-action="open-persona-create" data-tour="persona-create">创建嘴替</button>
@@ -115,7 +114,7 @@ function PersonaChatPanel(state, profile) {
         ${
           turns.length
             ? turns.map((turn) => PersonaMessageBubble(turn, profile, state, latestAssistant?.id)).join("")
-            : EmptyConversationState("当前还没有对话。", "在底部输入对方刚说的话，右侧配置只会作为生成上下文。")
+            : EmptyConversationState("暂无对话")
         }
       </div>
       ${state.message ? `<p class="persona-chat-note">${escapeHtml(state.message)}</p>` : ""}
@@ -127,7 +126,7 @@ function EmptyConversationState(title, text) {
   return `
     <div class="conversation-empty-state">
       <strong>${escapeHtml(title)}</strong>
-      <p>${escapeHtml(text)}</p>
+      ${text ? `<p>${escapeHtml(text)}</p>` : ""}
     </div>
   `;
 }
@@ -187,7 +186,7 @@ function PersonaInputBar(state) {
           <b>${escapeHtml(form.mode)} · ${escapeHtml(form.strength)}</b>
         </button>
         <button class="primary-button" data-action="generate-proxy-reply" data-tour="persona-generate-reply" ${state.isReplyGenerating ? "disabled" : ""}>
-          ${state.isReplyGenerating ? "嘴替正在憋大招..." : "生成回怼"}
+          ${state.isReplyGenerating ? "生成中…" : "生成回怼"}
         </button>
       </div>
     </section>
@@ -243,8 +242,7 @@ function ReplySettingsSheet(state) {
 function EmptyPersonaState() {
   return `
     <section class="persona-empty-chat">
-      <h2>先创建一个嘴替人格，再让它帮你说话。</h2>
-      <p>你可以上传 txt 蒸馏自己的聊天方式，也可以做一套测试题快速生成。</p>
+      <h2>暂无对话</h2>
     </section>
   `;
 }
@@ -252,8 +250,8 @@ function EmptyPersonaState() {
 function EmptyCreateActions() {
   return `
     <section class="persona-empty-actions">
-      <button class="primary-button" data-page="personaDistill" data-tour="persona-distill">上传 txt 蒸馏</button>
-      <button class="secondary-button warm" data-page="personaTest" data-tour="persona-test">做测试题生成</button>
+      <button class="primary-button" data-page="personaDistill" data-tour="persona-distill">上传材料蒸馏</button>
+      <button class="secondary-button warm" data-page="personaTest" data-tour="persona-test">做人格测试</button>
     </section>
   `;
 }
@@ -272,18 +270,16 @@ function PersonaCreateSheet(state, activeProfile) {
           <button class="feature-card pink upload-entry" data-page="personaDistill" data-tour="persona-distill">
             <span class="feature-tone">TXT</span>
             <div>
-              <h3>上传 txt，蒸馏我的说话方式</h3>
-              <p>适合已有聊天记录、剧本、对话文本的用户。</p>
-              <b class="enter-pill">开始上传</b>
+              <h3>上传材料蒸馏</h3>
+              <p>聊天记录、剧本、语录</p>
             </div>
             <span class="feature-arrow">›</span>
           </button>
           <button class="feature-card blue upload-entry" data-page="personaTest" data-tour="persona-test">
             <span class="feature-tone">测</span>
             <div>
-              <h3>做一套测试题，生成嘴替人格</h3>
-              <p>适合没有聊天记录，或者想快速生成的人。</p>
-              <b class="enter-pill">开始测试</b>
+              <h3>做人格测试</h3>
+              <p>8 道题，无需上传记录</p>
             </div>
             <span class="feature-arrow">›</span>
           </button>
@@ -298,7 +294,7 @@ function PersonaCreateSheet(state, activeProfile) {
 
 function PersonaList(state, activeProfile) {
   if (!state.personas?.length) {
-    return `<p class="section-note">还没有可切换的人格。先创建一个，之后会保存在本机。</p>`;
+    return `<p class="section-note">暂无已保存人格。</p>`;
   }
 
   return `

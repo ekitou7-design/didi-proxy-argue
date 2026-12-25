@@ -7,7 +7,6 @@ export default function PersonaTestPage(state) {
       <section class="flow-hero persona-intro">
         <div>
           <strong>嘴替人格测试</strong>
-          <p>不用上传聊天记录，答完 8 道题，也能先生成一个能用的专属嘴替。</p>
         </div>
         <button class="tiny-button" data-page="persona">返回</button>
       </section>
