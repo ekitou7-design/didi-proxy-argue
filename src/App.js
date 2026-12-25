@@ -23,6 +23,7 @@ import {
   finishProxyConversation,
   generateDistillPersona,
   generateProxyReply,
+  saveAcademicPersona,
   saveDistillPersona,
   setCurrentProfile
 } from "./controllers/personaController.js";
@@ -35,11 +36,13 @@ import {
 import {
   applyGeneratedTrainingScenario,
   clearTrainingConversation,
+  confirmAcademicPersonality,
   finishTrainingGame,
   generatePresetTrainingScenario,
   generateRandomTrainingScenario,
   handleTrainingSubmit,
   resetTrainingGame,
+  startAcademicTraining,
   startTrainingGame,
   submitTrainingGame,
   toggleTrainingGoal,
@@ -65,6 +68,7 @@ import {
 } from "./constants/storageKeys.js";
 import { getMessageContent, normalizeMessage } from "./utils/messageModel.js";
 import { readJson, writeJson } from "./utils/storage.js";
+import { academicDimensions, academicSessionSnapshot } from "./domain/academicPersonality.js";
 import { dedicatedPersonaQuizQuestions } from "./data/njutiQuizData.js";
 import {
   initialPersonaSession,
@@ -114,6 +118,8 @@ export default class App {
       persona: structuredClone(initialPersonaSession),
       training: structuredClone(initialTrainingSession)
     };
+    const academicSession = restoreAcademicSession();
+    if (academicSession) this.state.training = academicSession;
     this.state.training.chatHistories = readHistoryWithStableIds(TRAINING_CHAT_HISTORY_KEY, "training");
 
     this.root.addEventListener("click", (event) => this.handleClick(event));
@@ -135,6 +141,7 @@ export default class App {
 
   setState(nextState) {
     this.state = { ...this.state, ...nextState };
+    if (nextState.training) rememberAcademicSession(this.state.training);
     this.render();
   }
 
@@ -433,6 +440,18 @@ export default class App {
       });
       return;
     }
+    if (action === "start-academic-training") {
+      startAcademicTraining(this);
+      return;
+    }
+    if (action === "confirm-academic-personality") {
+      confirmAcademicPersonality(this, actionTarget.dataset.personaId);
+      return;
+    }
+    if (action === "save-academic-persona") {
+      saveAcademicPersona(this);
+      return;
+    }
     if (action === "start-training-game" || action === "start-training-chat") {
       await this.startTrainingGame();
       return;
@@ -515,12 +534,15 @@ export default class App {
     const inputType = event.target.dataset.sessionInput;
     if (inputType) {
       this.state[inputType] = { ...this.state[inputType], input: event.target.value };
+      if (inputType === "training" && this.state.training.academic) rememberAcademicSession(this.state.training);
     }
   }
 
   handleChange(event) {
     const setup = event.target.dataset.setupInput;
     if (setup) {
+      // The composer is already synced on input. Rendering on blur removes its send button before click.
+      if (setup === "proxyPersona.replyForm.opponentMessage") return;
       const parts = setup.split(".");
       if (parts[0] === "training") {
         this.updateTrainingSetup(parts, event.target.value);
@@ -888,6 +910,11 @@ export default class App {
     }
 
     const page = this.state.page;
+    if (page === "training" && this.state.training.trainingMode !== "ordinary") {
+      this.state.onboardingActivePage = "";
+      this.state.onboardingStep = 0;
+      return;
+    }
     if (!onboardingModules[page] || onboarding.modules[page]) {
       this.state.onboardingActivePage = "";
       this.state.onboardingStep = 0;
@@ -956,6 +983,35 @@ export default class App {
         return { element, priority, visibleArea, distanceFromCenter };
       })
       .sort((a, b) => b.priority - a.priority || b.visibleArea - a.visibleArea || a.distanceFromCenter - b.distanceFromCenter)[0].element;
+  }
+
+  showAcademicFeedback(changes) {
+    if (!changes.length) return;
+    const { academic, messages } = this.state.training;
+    // Created only after a new successful request, not by render or restored state.
+    window.requestAnimationFrame?.(() => {
+      if (this.state.page !== "training" || this.state.training.academic?.profileId !== academic?.profileId ||
+          this.state.training.messages !== messages) return;
+      const anchor = this.root.querySelector(".training-review-card") ||
+        [...this.root.querySelectorAll(".training-message-bubble.from-user")].at(-1);
+      if (!anchor) return;
+      anchor.classList.add("academic-feedback-anchor");
+      const effect = document.createElement("div");
+      effect.className = "academic-feedback-float";
+      effect.setAttribute("role", "status");
+      effect.setAttribute("aria-label", "本轮倾向变化，首次以中点三分为参照，正负不代表优劣");
+      for (const [index, change] of changes.entries()) {
+        const chip = document.createElement("span");
+        chip.textContent = academicDimensions[change.dimension].label + (change.delta ? " " + (change.delta > 0 ? "+" : "") + change.delta : " · 新线索");
+        chip.style.animationDelay = index * 75 + "ms";
+        effect.append(chip);
+      }
+      const note = document.createElement("small");
+      note.textContent = "倾向变化 · 不代表优劣";
+      effect.append(note);
+      anchor.append(effect);
+      window.setTimeout(() => effect.remove(), 2400);
+    });
   }
 
   scrollChatAreasToBottom() {
@@ -1303,4 +1359,20 @@ function hashFromPage(page) {
     home: "#/temp"
   };
   return map[page] || "";
+}
+
+// Only this browser tab keeps an active academic challenge across refreshes.
+const academicSessionKey = "didi_academic_session_v2";
+function rememberAcademicSession(training) {
+  try {
+    const snapshot = academicSessionSnapshot(training);
+    if (snapshot) sessionStorage.setItem(academicSessionKey, JSON.stringify(snapshot));
+    else sessionStorage.removeItem(academicSessionKey);
+  } catch { /* The current session still works when storage is unavailable. */ }
+}
+function restoreAcademicSession() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(academicSessionKey) || "null");
+    return saved?.academic && Array.isArray(saved.messages) && Array.isArray(saved.academic.observations) ? academicSessionSnapshot(saved) : null;
+  } catch { return null; }
 }

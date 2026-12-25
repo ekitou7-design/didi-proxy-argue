@@ -126,6 +126,7 @@ export function PersonaDesktopContext(proxyPersona) {
 }
 
 export function TrainingDesktopContext(training) {
+  if (training.academic || training.trainingMode !== "ordinary") return "";
   const config = getGameConfig(training);
   return `
     <section class="desktop-panel context-panel">

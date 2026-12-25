@@ -1,4 +1,10 @@
 import {
+  academicScenarios,
+  academicFeedback,
+  academicResults,
+  nearestAcademicPersonalities
+} from "../domain/academicPersonality.js";
+import {
   buildScenarioFromGameConfig,
   buildPresetScenarioDraft,
   difficultyLabelForConfig,
@@ -457,7 +463,45 @@ function trimSentence(value, maxLength) {
   return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
 }
 
+export function startAcademicTraining(app) {
+  const training = app.state.training;
+  if (training.scenarioStatus === "loading" || training.isSubmitting) return;
+  if (training.gameState !== "idle" && !training.academic) return;
+  const availableScenarios = academicScenarios.filter(({ id }) => id !== training.academic?.sceneId);
+  const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)];
+  app.setState({
+    training: clearTrainingSessionState(training, {
+      gameState: "playing",
+      step: "chat",
+      scenarioMessage: "",
+      trainingMode: "academic",
+      messages: [{ role: "assistant", content: scenario.opening, sceneId: scenario.id, source: "current_game_config" }],
+      academic: {
+        previousTraining: training.academic?.previousTraining || training,
+        profileId: `academic-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        observations: [],
+        sceneId: scenario.id,
+        candidates: [],
+        persona: null
+      }
+    })
+  });
+}
+
+export function confirmAcademicPersonality(app, id) {
+  const training = app.state.training;
+  const academic = training.academic;
+  if (training.gameState !== "finished" || !academic || academic.persona) return;
+  const persona = academic.candidates.find((item) => item.id === id);
+  if (persona) app.setState({ training: { ...training, academic: { ...academic, persona } } });
+}
+
 export function resetTrainingGame(app) {
+  const { academic, chatHistories } = app.state.training;
+  if (academic) {
+    app.setState({ training: { ...academic.previousTraining, chatHistories } });
+    return;
+  }
   app.setState({
     training: {
       ...app.state.training,
@@ -486,6 +530,19 @@ export function resetTrainingGame(app) {
 
 export async function finishTrainingGame(app) {
   const training = app.state.training;
+  if (training.academic) {
+    if (training.isSubmitting || training.gameState !== "playing") return;
+    const results = academicResults(training.academic.observations);
+    const ready = results.every(({ score }) => score !== null);
+    const candidates = ready ? nearestAcademicPersonalities(results.map(({ score }) => score)) : [];
+    app.setState({
+      training: {
+        ...training, gameState: "finished", step: "finished", input: "", scenarioMessage: "",
+        academic: { ...training.academic, insufficient: !ready, candidates, persona: candidates.length === 1 ? candidates[0] : null }
+      }
+    });
+    return;
+  }
   const messages = normalizeTrainingMessages(training.messages);
   if (!messages.length) {
     app.setState({
@@ -527,6 +584,7 @@ export async function finishTrainingGame(app) {
 }
 
 export function clearTrainingConversation(app) {
+  if (app.state.training.academic) return resetTrainingGame(app);
   app.setState({
     training: clearTrainingSessionState(app.state.training, {
       scenarioMessage: "当前训练对话已清空。"
@@ -584,13 +642,19 @@ function clearTrainingSessionState(training, partial = {}) {
 
 export async function submitTrainingGame(app, { userReply = "", forceEnd = false } = {}) {
   const training = app.state.training;
+  const { academic } = training;
+  if (academic && (training.isSubmitting || training.gameState !== "playing" || !userReply)) return;
   const requestId = `training-reply-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const generatedScenario = training.generatedScenario;
   const config = getGameConfig(training);
   const isVillainMode = config.playerRoleKey === "B";
   const userMessage = userReply ? { role: "user", content: userReply } : null;
   const messages = userMessage ? [...training.messages, userMessage] : training.messages;
-  const payload = {
+  const payload = academic ? {
+    sceneId: academic.sceneId,
+    observations: academic.observations,
+    messages
+  } : {
     gameConfig: config,
     scene: config.scene,
     aiDifficulty: difficultyLabelForConfig(config.difficulty),
@@ -610,7 +674,7 @@ export async function submitTrainingGame(app, { userReply = "", forceEnd = false
     openingMessageSpeaker: generatedScenario?.openingMessageSpeaker || config.aiRoleKey
   };
 
-  console.log("[training/reply] request payload", payload);
+  if (!academic) console.log("[training/reply] request payload", payload);
 
   app.setState({
     training: {
@@ -618,9 +682,9 @@ export async function submitTrainingGame(app, { userReply = "", forceEnd = false
       input: userReply ? "" : training.input,
       isSubmitting: true,
       generationRequestId: requestId,
-      scenarioMessage: forceEnd ? "正在结算本轮..." : isVillainMode ? "正在判断本轮抗压结果..." : "正在判断本轮说服度...",
+      scenarioMessage: academic ? "对方正在回应…" : forceEnd ? "正在结算本轮..." : isVillainMode ? "正在判断本轮抗压结果..." : "正在判断本轮说服度...",
       messages,
-      devDebug: {
+      devDebug: academic ? training.devDebug : {
         ...(training.devDebug || {}),
         lastReplyRequestBody: payload,
         lastReplyResponseDebug: null,
@@ -630,8 +694,40 @@ export async function submitTrainingGame(app, { userReply = "", forceEnd = false
   });
 
   try {
-    const result = await submitTrainingReply(payload);
+    const result = await submitTrainingReply(payload, { academic: Boolean(academic) });
     if (app.state.training.generationRequestId !== requestId) return;
+    if (academic) {
+      assertAiSource(result, "学术挑战");
+      if (!Array.isArray(result.observations) || !academicScenarios.some(({ id }) => id === result.sceneId) || !result.reply) throw new Error("学术挑战回复格式有误。");
+      const nextMessages = [...messages, { role: "assistant", content: result.reply, ...(result.sceneId !== academic.sceneId ? { sceneId: result.sceneId } : {}), source: result.replySource || result.source, ...(result.narrator ? { narration: result.narrator } : {}) }];
+      const observations = result.observations;
+      const scores = academicResults(observations).map(({ score }) => score);
+      const ready = scores.every((score) => score !== null);
+      const finished = result.finished === true;
+      const candidates = finished && ready ? nearestAcademicPersonalities(scores) : [];
+      app.setState({
+        training: {
+          ...app.state.training,
+          gameState: finished ? "finished" : "playing",
+          step: finished ? "finished" : "chat",
+          messages: nextMessages,
+          round: Math.floor(nextMessages.length / 2) + 1,
+          scenarioMessage: "",
+          isSubmitting: false,
+          generationRequestId: "",
+          academic: {
+            ...academic,
+            observations,
+            sceneId: result.sceneId,
+            insufficient: finished && !ready,
+            candidates,
+            persona: candidates.length === 1 ? candidates[0] : null
+          }
+        }
+      });
+      app.showAcademicFeedback?.(academicFeedback(academic.observations, observations));
+      return;
+    }
     const responseDebug = result.debug || null;
     const responseMeta = {
       source: result.source || "",
@@ -702,6 +798,7 @@ export async function submitTrainingGame(app, { userReply = "", forceEnd = false
       training: {
         ...app.state.training,
         input: userReply || app.state.training.input,
+        messages: academic ? training.messages : app.state.training.messages,
         isSubmitting: false,
         generationRequestId: "",
         scenarioMessage: `AI 调用失败：${error.message || "本轮判断失败，请稍后重试。"}`

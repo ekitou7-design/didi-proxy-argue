@@ -1,4 +1,5 @@
 import { isDemoMode, requestJsonFromAI } from "./openaiClient.mjs";
+import { dialogueStyle } from "./dialogueStyle.mjs";
 
 const validModes = new Set(["close_to_user", "like_me", "clearer", "stronger", "sarcastic", "boundary"]);
 const strengthMap = new Map([
@@ -57,6 +58,8 @@ export function buildPersonaSkillReplyPrompt(input) {
 You are PersonaReplySkill for a Chinese mobile app called Didi Proxy Argue.
 Return only one valid JSON object. Do not use markdown or code fences.
 
+${dialogueStyle}
+
 Your task: use a structured persona profile plus a new conflict scene to generate replies that sound like the target speaker.
 Read personaProfile in this priority order when available:
 1. expressionDNA
@@ -76,19 +79,13 @@ Core principle:
 4. In stronger mode, keep the target style and moderately increase attack only within the persona's own range.
 5. Do not copy source text or sample lines directly. Create new safe sentences that follow the pattern.
 
-Hard reply style:
-- The final reply must be short, sharp, and precise.
-- Default length: 20-60 Chinese characters. Absolute max: 80 Chinese characters.
-- Hit only one core conflict. Do not expand, explain background, or teach a lesson.
-- Structure: catch the opponent's sentence -> expose the problem -> close with a cold judgment or boundary.
-- Use short sentences, rhetorical questions, cold judgments, and boundary lines.
-- In stronger mode, make it sharper, but do not use low-grade insults.
-- Never write essay-like paragraphs, therapy talk, public-notice tone, motivational comfort, or generic advice.
+Persona-specific style:
+- Default length: 20-60 Chinese characters; a natural confirmation or closing may be shorter. Absolute max: 80 Chinese characters.
+- Use the target speaker's own sentence patterns; if the requested strength is higher, stay within the persona's range.
 - Forbidden phrases: "我理解你", "建议沟通", "你的感受合理", "好好沟通", "冷静沟通", "我明白你的感受", "我能理解".
 
 Do not turn every reply into web-novel drama, CEO romance, costume-drama diction, TVB diction, or rage-posting.
 Use those styles only when the persona profile clearly supports them.
-Do not turn the answer into generic AI essay language, over-polished summaries, or bullet-point scolding.
 Respect antiPatterns and honestBoundaries. If confidence is low, imitate conservatively.
 Do not produce threats, slurs, doxxing, sexual harassment, sustained harassment, severe personal attacks, instructions for harm, or direct personal degradation.
 Keep conflict language sharp if needed, but grounded in facts, impact, request, and boundary.
@@ -128,9 +125,9 @@ Field rules:
 - styleAnalysis: one short sentence only.
 - usedPersonaSignals: 3-6 concrete style features from personaProfile.
 - reply and myStyleReply: same best recommended reply for the requested mode and strength.
-- reply: 20-60 Chinese characters by default, never over 80 Chinese characters.
-- variants: safe alternatives with different intensity. Every variant must also be 20-60 Chinese characters, never over 80.
-- copyableReplies: 2-4 short ready-to-send replies. Every item must be 20-60 Chinese characters, never over 80.
+- reply: 20-60 Chinese characters by default (short confirmation or closing may be shorter), never over 80 Chinese characters.
+- variants: safe alternatives with different intensity or firmness, up to 80 Chinese characters each.
+- copyableReplies: 2-4 short ready-to-send replies. Every item never over 80 Chinese characters; confirmation may be shorter.
 - usedPersonaSignals: mention concrete fields used from expressionDNA, sentencePatterns, emotionalPattern, conflictHeuristics, antiPatterns, or styleReproductionGuide.
 - riskNotes: keep empty unless there is a safety issue. Do not add long caveats.
 - Bad: "我理解你可能觉得这只是一次临时取消……"

@@ -1,3 +1,4 @@
+import { academicDimensions, academicResults, academicTendency } from "../domain/academicPersonality.js";
 import { dedicatedPersonaQuizQuestions } from "../data/njutiQuizData.js";
 import {
   CURRENT_PROFILE_KEY,
@@ -90,29 +91,67 @@ export async function createPersonaFromTest(app) {
     });
     assertAiSource(result, "人格测试");
     const profile = normalizeAiTestResult(result);
-    const testResults = [profile, ...app.state.proxyPersona.testResults];
-    writeJson(TEST_RESULTS_KEY, testResults);
-    writeJson(CURRENT_PROFILE_KEY, profile);
-    app.setState({
-      page: "persona",
-      proxyPersona: {
-        ...app.state.proxyPersona,
-        isTestGenerating: false,
-        testResults,
-        personas: mergePersonas(app.state.proxyPersona.distillResults, testResults),
-        selectedPersonaId: profile.id,
-        currentProfile: profile,
-        createSheetOpen: false,
-        message: `真实 AI 已生成专属嘴替人格：${getProfileName(profile)}，并设为当前嘴替。`
-      }
+    saveTestProfile(app, profile, {
+      isTestGenerating: false,
+      message: `真实 AI 已生成专属嘴替人格：${getProfileName(profile)}，并设为当前嘴替。`
     });
-    if (window.location.hash !== "#/persona") window.location.hash = "#/persona";
   } catch (error) {
     app.updateProxyPersona({
       isTestGenerating: false,
       message: `AI 调用失败：${error.message || "人格测试生成失败，请检查 API key / 后端服务 / 模型配置。"}`
     });
   }
+}
+
+export function saveAcademicPersona(app) {
+  const { academic, gameState } = app.state.training;
+  if (gameState !== "finished" || !academic?.persona) return;
+  const { id, name, animal, discipline, keyword } = academic.persona;
+  const results = academicResults(academic.observations);
+  const tendencies = results.map(({ score }, index) => academicTendency(index, score));
+  const summary = `${animal} · ${discipline} · ${keyword}`;
+  const profile = {
+    id: academic.profileId,
+    createdAt: new Date().toISOString(),
+    source: "ai",
+    sourceType: "academic",
+    resultKey: id,
+    category: "学术人格挑战",
+    typeName: name,
+    nickname: keyword,
+    subtitle: summary,
+    tags: [animal, discipline],
+    scores: Object.fromEntries(academicDimensions.map(({ label }, index) => [label, results[index].score])),
+    styleProfile: {
+      tone: "就事论事，保留个人表达分寸",
+      logicStyle: tendencies[0],
+      replyStrategy: tendencies.join("；"),
+      commonPhrases: [],
+      avoidWords: ["人身攻击", "威胁"],
+      profileSummary: summary
+    }
+  };
+  saveTestProfile(app, profile, { message: `已保存并启用：${name}。` });
+}
+
+function saveTestProfile(app, profile, updates) {
+  const proxyPersona = app.state.proxyPersona;
+  const testResults = [profile, ...proxyPersona.testResults.filter(({ id }) => id !== profile.id)];
+  writeJson(TEST_RESULTS_KEY, testResults);
+  writeJson(CURRENT_PROFILE_KEY, profile);
+  app.setState({
+    page: "persona",
+    proxyPersona: {
+      ...proxyPersona,
+      testResults,
+      personas: mergePersonas(proxyPersona.distillResults, testResults),
+      selectedPersonaId: profile.id,
+      currentProfile: profile,
+      createSheetOpen: false,
+      ...updates
+    }
+  });
+  if (window.location.hash !== "#/persona") window.location.hash = "#/persona";
 }
 
 function normalizeAiTestResult(result = {}) {

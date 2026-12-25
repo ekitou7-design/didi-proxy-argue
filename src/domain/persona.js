@@ -77,7 +77,7 @@ export function normalizeTestResult(result) {
     id: String(result.id || `test-${Date.now()}`),
     createdAt: result.createdAt || new Date().toISOString(),
     source: result.source || "",
-    sourceType: "test",
+    sourceType: result.sourceType === "academic" ? "academic" : "test",
     resultKey: result.resultKey || "",
     emoji: result.emoji || fallback.emoji,
     category: result.category || fallback.category,

@@ -2477,12 +2477,20 @@ textarea:focus {
 }
 
 .training-finished-transcript .training-dialog-panel {
-  min-height: 260px;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+
+.training-finished-transcript .training-chat-scroll {
+  height: auto;
+  max-height: none;
+  overflow: visible;
 }
 
 .training-review-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -3613,7 +3621,9 @@ textarea:focus {
 
   .desktop-sidebar,
   .desktop-context {
+    min-width: 0;
     min-height: 0;
+    overflow-x: hidden;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -3752,8 +3762,12 @@ textarea:focus {
   }
 
   .page-scroll {
+    min-width: 0;
     min-height: 0;
     height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
     padding-bottom: 0;
     border: var(--line);
     border-radius: 22px;
@@ -3768,6 +3782,8 @@ textarea:focus {
   .realtime-scroll,
   .persona-scroll {
     height: 100%;
+    overflow: hidden;
+    scrollbar-gutter: auto;
   }
 
   .realtime-chat-page,
@@ -4016,4 +4032,253 @@ textarea:focus {
   :root {
     --bottom-nav-height: 74px;
   }
+}
+
+
+.academic-radar {
+  display: block;
+  width: min(100%, 360px);
+  margin: 16px auto;
+}
+
+/* A neutral stage direction, separate from the character dialogue. */
+.academic-narration {
+  align-self: center;
+  max-width: 92%;
+  margin: 4px auto 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(75, 75, 75, .07);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* One-shot, non-blocking evidence feedback; no extra HUD or score bar. */
+.academic-feedback-anchor {
+  position: relative;
+}
+.academic-feedback-float {
+  position: absolute;
+  z-index: 3;
+  right: 6px;
+  bottom: calc(100% + 3px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 3px 8px;
+  max-width: min(95%, 390px);
+  pointer-events: none;
+  text-align: right;
+}
+.training-review-card.academic-feedback-anchor .academic-feedback-float {
+  bottom: auto;
+  top: 20px;
+}
+.academic-feedback-float span {
+  color: #466842;
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 950;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 #fffdf7, 1px 0 0 #fffdf7, -1px 0 0 #fffdf7;
+  opacity: 0;
+  animation: academic-float-in 1.9s ease-out both;
+}
+.academic-feedback-float small {
+  flex: 0 0 100%;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0;
+  animation: academic-float-in 1.9s ease-out both;
+  animation-delay: 130ms;
+}
+@keyframes academic-float-in {
+  0% { opacity: 0; transform: translateY(7px); }
+  16% { opacity: 1; }
+  52% { opacity: .9; }
+  100% { opacity: 0; transform: translateY(-29px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes academic-float-in {
+    0%, 100% { opacity: 0; }
+    16%, 76% { opacity: 1; }
+  }
+}
+
+/* Training lobby: no nested panel behind the two mode posters. */
+.training-mode-lobby {
+  width: min(100%, 880px);
+  min-height: 100%;
+  margin-inline: auto;
+  justify-content: center;
+  gap: 26px;
+  padding: clamp(20px, 4vw, 44px);
+}
+.training-lobby-heading { text-align: center; }
+.training-lobby-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: .12em;
+}
+.training-lobby-kicker i {
+  width: 7px;
+  height: 7px;
+  background: var(--red);
+  border-radius: 50%;
+}
+.training-lobby-heading h2 {
+  margin: 10px 0 6px;
+  font-size: clamp(27px, 4vw, 43px);
+  line-height: 1.13;
+  font-weight: 1000;
+}
+.training-lobby-heading p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+  font-size: 14px;
+  font-weight: 800;
+}
+.training-lobby-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: clamp(14px, 2vw, 24px);
+}
+.training-lobby-card {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  text-align: left;
+  padding: clamp(16px, 2.2vw, 24px);
+  border: var(--line);
+  border-radius: 21px;
+  box-shadow: 5px 5px 0 var(--ink);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.training-lobby-card:hover { transform: translate(-2px, -3px); box-shadow: 7px 8px 0 var(--ink); }
+.training-lobby-card:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--ink); }
+.training-lobby-card:focus-visible { outline: 3px dashed var(--ink); outline-offset: 5px; }
+.training-lobby-ordinary { background: var(--pink); }
+.training-lobby-academic { background: var(--blue); }
+.training-lobby-card-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+  font-weight: 900;
+}
+.training-lobby-card-top b {
+  padding: 4px 7px;
+  background: var(--white);
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+  font-family: system-ui, sans-serif;
+}
+.training-lobby-art {
+  display: block;
+  width: 100%;
+  max-height: 155px;
+  height: auto;
+  margin: 20px 0 14px;
+}
+.training-lobby-card > strong {
+  font-size: clamp(20px, 2.4vw, 26px);
+  font-weight: 1000;
+  line-height: 1.2;
+}
+.training-lobby-copy {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+.training-lobby-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 22px;
+  padding-top: 12px;
+  border-top: 2px dashed var(--ink);
+  font-size: 16px;
+  font-weight: 1000;
+}
+.training-lobby-cta b {
+  font: 900 20px/1 system-ui, sans-serif;
+}
+@media (min-width: 768px) {
+  .desktop-workspace:has(.training-mode-lobby) {
+    grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+  }
+  .desktop-workspace:has(.training-mode-lobby) .desktop-context {
+    display: none;
+  }
+  .training-mode-lobby { min-height: 100%; }
+}
+@media (max-width: 520px) {
+  .training-mode-lobby { padding: 24px 18px 32px; gap: 20px; }
+  .training-lobby-modes { grid-template-columns: 1fr; }
+  .training-lobby-card { padding: 12px 16px; }
+  .training-lobby-art { max-height: 84px; margin: 8px 0 5px; }
+  .training-lobby-card-top b { padding: 2px 6px; }
+  .training-lobby-card > strong { font-size: 20px; }
+  .training-lobby-copy { font-size: 13px; margin-top: 5px; }
+  .training-lobby-cta { margin-top: 10px; padding-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .training-lobby-card { transition: none; }
+}
+
+
+/* Grid/flex content may shrink within its own panel. Long names, URLs and
+   user-generated evidence wrap rather than pushing outside the viewport. */
+.page-scroll,
+.desktop-sidebar,
+.desktop-context,
+.page,
+.page > *,
+.desktop-panel,
+.training-game-page,
+.realtime-chat-page,
+.persona-chat-page,
+.realtime-chat-panel,
+.persona-chat-panel,
+.realtime-chat-scroll,
+.persona-chat-scroll,
+.realtime-input-bar > *,
+.persona-input-bar > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.training-game-page {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.training-chat-page > .training-hud,
+.persona-chat-page > .persona-header-card {
+  max-height: min(190px, 30dvh);
+  overflow-y: auto;
+}
+
+.page textarea,
+.page input,
+.desktop-panel textarea,
+.desktop-panel input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.page .record-meta > span,
+.page .tag-row > span,
+.desktop-tag-row > span {
+  min-width: 0;
+  max-width: 100%;
 }

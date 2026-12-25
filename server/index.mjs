@@ -15,6 +15,7 @@ import { getModelName, hasAIKeyConfigured, isDemoMode, requestJsonFromAI } from 
 import { extractPersonaProfile } from "./personaExtractorSkill.mjs";
 import { generatePersonaReply } from "./personaReplySkill.mjs";
 import { handleFeishuEvent, handleFeishuWebhookSend } from "./feishuBot.mjs";
+import { handleAcademicTrainingReply } from "./services/academicTrainingService.mjs";
 import { handleTrainingGameReply } from "./services/trainingGameService.mjs";
 import { generatePresetTrainingScenario, generateRandomTrainingScenario } from "./services/trainingScenarioService.mjs";
 import { scoreTrainingReply } from "./services/trainingScoreService.mjs";
@@ -88,6 +89,14 @@ app.post("/api/training/score", async (request, response) => {
   } catch (error) {
     console.error("[training/score] failed:", error);
     handleEndpointError(response, error, "Training score failed");
+  }
+});
+
+app.post("/api/training/academic-reply", async (request, response) => {
+  try {
+    response.json(await handleAcademicTrainingReply(request.body));
+  } catch (error) {
+    handleEndpointError(response, error, "学术挑战分析失败，请重试。");
   }
 });
 

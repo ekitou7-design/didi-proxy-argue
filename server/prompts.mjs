@@ -1,12 +1,14 @@
 import { argumentTechniques } from "./argumentTechniques.mjs";
+import { dialogueStyle } from "./dialogueStyle.mjs";
+
+const jsonRules = "只输出 JSON，不要 markdown，不要代码块，不要额外解释。";
 
 const baseStyleRules = `
 你是“滴滴代吵”的实时接话助手。
-只输出 JSON，不要 markdown，不要代码块，不要额外解释。
-短句优先，不要长篇说教，不要客服腔。
-不要频繁使用“我理解你的感受”“希望我们好好沟通”。
+${jsonRules}
+${dialogueStyle}
 不要让用户自证清白。
-先识别对方话术，再锁定 FIRB 主线，再生成回复。
+有实际分歧时可以识别对方话术、锁定 FIRB 主线。
 FIRB = Fact 事实，Impact 影响，Request 诉求，Boundary 边界。
 回复可以有气势，但不要鼓励辱骂、人身攻击、威胁或现实伤害。
 `;
@@ -140,21 +142,16 @@ ${JSON.stringify(input, null, 2)}
 最新输入可能是：
 - 对方刚说的话 latestOpponentMessage；
 - 或用户想表达的意思 userIntent。
-如果 userIntent 有内容，要把它转成更有攻击力但安全的表达。
-如果 latestOpponentMessage 有内容，要先识别对方话术，再接话。
+userIntent 有内容时优先表达用户想说的意思；否则接住 latestOpponentMessage。只有有证据时才在分析字段判断对方话术。
 
 可用技巧：
 ${formatTechniques(techniques)}
 
 要求：
-- recommendedReply 必须是一句最推荐直接发送的话。
-- recommendedReply 必须回应 latestOpponentMessage 或 userIntent 的具体内容，不准只套“回到主线/正面回应”的万能模板。
-- 回复里至少要保留一个来自输入的具体信息：对方话术、事件、诉求、责任、规则、时间、对象或损失。
+- recommendedReply 是最推荐直接发送的一条，具体信息从输入取，不编造。
 - strongerReply 更强硬，但不能辱骂、人身攻击、威胁。
 - sarcasticReply 可以有轻微阴阳，但不要越界。
 - politeFinalReply 用于体面收束。
-- 参考历史，不要每轮都重复同一句结构。
-- 如果 userIntent 有内容，先满足用户想表达的意思；如果 latestOpponentMessage 有内容，先接住对方刚说的话。
 
 必须返回这个 JSON 结构：
 {
@@ -179,7 +176,7 @@ ${formatTechniques(techniques)}
 
 export function buildAnalyzeChatPrompt(input) {
   return {
-    system: baseStyleRules,
+    system: jsonRules,
     user: `
 任务：根据用户粘贴的聊天记录，分析用户说话风格，生成嘴替人格档案。
 输入：
@@ -204,7 +201,7 @@ ${JSON.stringify(input, null, 2)}
 
 export function buildTestResultPrompt(input) {
   return {
-    system: baseStyleRules,
+    system: jsonRules,
     user: `
 任务：根据测试题答案生成嘴替人格档案。
 输入：
@@ -268,8 +265,7 @@ export function buildTrainingScorePrompt(input) {
 ${JSON.stringify(input, null, 2)}
 
 评分范围 0-100。risk 越高代表越容易失控或跑题。
-nextOpponentMessage 要根据 history 延续当前对话，禁止复读 history 里已经出现过的对方发言，禁止每轮都用同一种“没多大的事/你想让我怎么做”的模板。
-下一轮对方发言要像真实对话：承接用户刚才的话，换一种防御、甩锅、追问或软化方式推进冲突。
+nextOpponentMessage 是对方在本局中的一句台词，根据 history 判断现在是否还需要继续交涉。
 参考技巧：
 ${formatTechniques(techniques)}
 
@@ -303,7 +299,8 @@ export function buildRandomTrainingScenarioPrompt(input = {}) {
 你的任务是生成一个贴近真实生活、前因后果清楚、冲突逻辑成立的中文吵架训练环境。
 场景可以有冲突张力，但禁止生成违法威胁、歧视、人肉、骚扰、现实报复、人身安全风险或鼓励伤害的内容。
 不要写成模板作文。不要只写“你们发生了矛盾”。必须有具体触发事件、对方动机、用户要守住的主线和话术陷阱。
-openingMessage 要像真实人会说的一句话，不要像 AI 总结。
+以下台词规则只用于 openingMessage，场景设计仍可按任务创作虚构设定。
+${dialogueStyle}
 生成要有新鲜感，允许随心所欲地发散到生活里少见但成立的冲突现场，例如排练室、宠物寄养、剧本杀组局、二手交易、拼车、合租厨房、实习署名、亲戚饭局、楼上噪音、婚礼伴郎伴娘分工、同城搭子爽约、线上社群管理等。不要总是宿舍、情侣、借钱、职场。
 固定角色语义：roleA = 有理方 / 提出要求的一方；roleB = 理亏方 / 有明确过错但辩解转移的一方。玩家可以选择 A 或 B，AI 必须自动扮演另一方。
 你不能生成责任不明的普通纠纷。roleB 必须存在可被指出的具体过错，roleA 的要求必须有事实基础。

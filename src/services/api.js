@@ -49,8 +49,8 @@ export function generatePresetTrainingScenario(payload) {
   return postJson("/api/training/scenario/preset", payload);
 }
 
-export function submitTrainingReply(payload) {
-  return postJson("/api/training/reply", payload);
+export function submitTrainingReply(payload, { academic = false } = {}) {
+  return postJson(academic ? "/api/training/academic-reply" : "/api/training/reply", payload);
 }
 
 export function sendToFeishu(payload) {

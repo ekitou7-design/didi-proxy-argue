@@ -59,7 +59,7 @@ function PersonaInfoSheet(profile) {
   const summary = getProfileSummary(profile);
   const tags = getProfileTags(profile);
   const style = profile.styleProfile || profile.personaProfile || profile;
-  const source = profile.sourceType === "test" ? "人格测试生成" : "txt 蒸馏生成";
+  const source = profile.sourceType === "academic" ? "学术人格挑战" : profile.sourceType === "test" ? "人格测试生成" : "txt 蒸馏生成";
   return `
     <section class="persona-sheet-backdrop persona-info-backdrop">
       <div class="persona-info-sheet" role="dialog" aria-label="当前嘴替档案">
@@ -323,7 +323,7 @@ function PersonaList(state, activeProfile) {
                     .slice(0, 3)
                     .map((tag) => `<span>${escapeHtml(tag)}</span>`)
                     .join("")}
-                  <span>${profile.sourceType === "test" ? "测试题生成" : "txt 蒸馏"}</span>
+                  <span>${profile.sourceType === "academic" ? "学术人格挑战" : profile.sourceType === "test" ? "测试题生成" : "txt 蒸馏"}</span>
                   ${profile.source ? AiSourceBadge(profile.source, "真实 AI") : ""}
                 </div>
               </div>

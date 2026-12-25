@@ -1,3 +1,4 @@
+import { academicDimensions, academicOpponent, academicScenarios, academicResults, academicTendency } from "../domain/academicPersonality.js";
 import { toneOptions, trainingDifficultyOptions, trainingGoalOptions } from "../data/mockData.js";
 import { ChatBubble } from "../components/ChatBubble.js";
 import { AiSourceBadge } from "../utils/aiSource.js";
@@ -14,11 +15,74 @@ export default function TrainingPage(session) {
 }
 
 function TrainingIdlePage(session) {
-  const config = getGameConfig(session);
+  if (!session.trainingMode) {
+    return `
+      <div class="page training-mode-lobby">
+        <header class="training-lobby-heading">
+          <span class="training-lobby-kicker">TRAINING ARENA <i></i> 对战大厅</span>
+          <h2>今天想怎么吵？</h2>
+          <p>选择你的训练模式，和 AI 同学过几招。</p>
+        </header>
+        <div class="training-lobby-modes">
+          <button class="training-lobby-card training-lobby-ordinary" data-chip-session="training" data-chip-field="trainingMode" data-chip-value="ordinary">
+            <span class="training-lobby-card-top"><b>01</b> 经典玩法</span>
+            <svg class="training-lobby-art" viewBox="0 0 240 140" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M24 24l-9-9m190 99 15 9M15 52H6m220 26h10" opacity=".65"/>
+              <path fill="#ef4b2f" d="m115 23 2-19 15 13 14-11 1 20 23 2-16 14 10 17-22-4-9 19-9-19-22 7 10-19-18-15z"/>
+              <path fill="#21140f" d="M19 72q0-39 50-39h13q50 0 50 38v8q0 37-45 37H59l-24 13 6-20Q19 98 19 72Z" transform="translate(4 4)"/>
+              <path fill="#fffdf7" d="M19 72q0-39 50-39h13q50 0 50 38v8q0 37-45 37H59l-24 13 6-20Q19 98 19 72Z"/>
+              <path d="M45 65h61M45 79h47M45 93h35"/>
+              <path fill="#21140f" d="M134 49q0-27 35-27h16q34 0 34 27v10q0 28-30 28l-2 16-21-16q-32 0-32-28Z" transform="translate(4 4)"/>
+              <path fill="#ffe06a" d="M134 49q0-27 35-27h16q34 0 34 27v10q0 28-30 28l-2 16-21-16q-32 0-32-28Z"/>
+              <path d="M176 38v22m0 10v2" stroke-width="6"/>
+            </svg>
+            <strong>普通吵架训练</strong>
+            <span class="training-lobby-copy">自定场景、角色和目标，<br>练出你的回怼能力。</span>
+            <span class="training-lobby-cta">进入训练 <b aria-hidden="true">↗</b></span>
+          </button>
+          <button class="training-lobby-card training-lobby-academic" data-action="start-academic-training">
+            <span class="training-lobby-card-top"><b>02</b> 24种人格 · 新玩法</span>
+            <svg class="training-lobby-art" viewBox="0 0 240 140" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+              <path d="m34 24 3-10 4 10 10 4-10 3-4 11-3-11-10-3z" fill="#ffe06a"/>
+              <path d="m203 100 3-9 4 9 9 4-9 3-4 10-3-10-9-3z" fill="#ffe06a"/>
+              <path fill="#21140f" d="M18 65q32-9 64 1l38 13 38-13q32-10 64-1v57q-32-9-65 0l-37 10-37-10q-32-9-65 0Z" transform="translate(4 4)"/>
+              <path fill="#fffdf7" d="M18 60q32-9 64 1l38 13 38-13q32-10 64-1v57q-32-9-65 0l-37 10-37-10q-32-9-65 0Z"/>
+              <path d="M120 74v53M36 78q23-1 52 9m-52 5q23-1 52 9m64-14q26-9 52-9m-52 23q26-9 52-9"/>
+              <path fill="#21140f" d="M72 13h90q20 0 20 19v11q0 20-20 20h-33l-17 17 1-17H72q-20 0-20-20V32q0-19 20-19Z" transform="translate(4 4)"/>
+              <path fill="#c7f0c2" d="M72 13h90q20 0 20 19v11q0 20-20 20h-33l-17 17 1-17H72q-20 0-20-20V32q0-19 20-19Z"/>
+              <circle cx="91" cy="38" r="5" fill="#21140f" stroke="none"/><circle cx="117" cy="38" r="5" fill="#21140f" stroke="none"/><circle cx="143" cy="38" r="5" fill="#21140f" stroke="none"/>
+            </svg>
+            <strong>学术人格挑战</strong>
+            <span class="training-lobby-copy">一路体验校园里的不同场合，<br>聊出属于你的学术人格。</span>
+            <span class="training-lobby-cta">开始挑战 <b aria-hidden="true">↗</b></span>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+  const back = `<button class="tiny-button training-back-button" data-chip-session="training" data-chip-field="trainingMode" data-chip-value="" ${session.scenarioStatus === "loading" ? "disabled" : ""}>返回选择模式</button>`;
+  if (session.trainingMode === "ordinary") {
+    const config = getGameConfig(session);
+    return `
+      <div class="page training-game-page training-idle-page">
+        ${back}
+        ${TrainingStartSettings(session, config)}
+        ${TrainingDevDebugPanel(session, config)}
+      </div>
+    `;
+  }
   return `
     <div class="page training-game-page training-idle-page">
-      ${TrainingStartSettings(session, config)}
-      ${TrainingDevDebugPanel(session, config)}
+      ${back}
+      <section class="realtime-settings-card training-settings-card training-setup-card">
+        <div class="card-title-row">
+          <div>
+            <h2>学术人格挑战</h2>
+            <p>直接进入一场随机的校园争论，像平时聊天一样回复 AI，看看你是哪种学术人格。</p>
+          </div>
+        </div>
+        <button class="primary-button compact-full-button" data-action="start-academic-training">直接开始挑战</button>
+      </section>
     </div>
   `;
 }
@@ -285,11 +349,30 @@ function TrainingPlayingPage(session) {
   const config = getGameConfig(session);
   return `
     <div class="page realtime-chat-page training-chat-page">
-      ${TrainingGameHud(session)}
+      ${session.academic ? AcademicTrainingHud(session) : TrainingGameHud(session)}
       ${TrainingChatPanel(session)}
       ${TrainingInputBar(session)}
-      ${TrainingDevDebugPanel(session, config)}
+      ${session.academic ? "" : TrainingDevDebugPanel(session, config)}
     </div>
+  `;
+}
+
+function AcademicTrainingHud(session) {
+  return `
+    <section class="realtime-settings-card training-settings-card training-hud">
+      <div class="training-hud-head">
+        <div>
+          <span class="persona-kicker">学术人格挑战</span>
+          <h2>${academicScenarios.find(({ id }) => id === session.academic.sceneId)?.title || academicScenarios[0].title}</h2>
+          <p>第 ${session.messages.filter(({ sceneId }) => sceneId).length || 1} 天 · 正在了解你的应对风格 · 已交流 ${session.messages.filter(({ role }) => role === "user").length} 轮</p>
+        </div>
+        <div class="training-status-actions">
+          <button class="tiny-button" data-action="finish-training-game" ${session.isSubmitting ? "disabled" : ""}>结束并查看</button>
+          <button class="tiny-button" data-action="reset-training-game">退出挑战</button>
+        </div>
+      </div>
+      ${session.scenarioMessage ? `<p class="section-note compact-status-note" role="status">${escapeHtml(session.scenarioMessage)}</p>` : ""}
+    </section>
   `;
 }
 
@@ -324,14 +407,21 @@ function TrainingGameHud(session) {
 }
 
 function TrainingChatPanel(session) {
-  const config = getGameConfig(session);
+  const config = session.academic
+    ? { playerRoleKey: "A", aiRoleKey: "B", roleA: { name: "课题组成员" }, roleB: { name: academicOpponent } }
+    : getGameConfig(session);
   const messages = session.messages || [];
   return `
-    <section class="realtime-chat-panel training-dialog-panel" aria-label="吵架训练对话">
+    <section class="realtime-chat-panel training-dialog-panel" aria-label="${session.academic ? "学术争议对话" : "吵架训练对话"}">
       <div class="persona-chat-scroll realtime-chat-scroll training-chat-scroll">
+        ${session.academic ? `<p class="academic-narration"><b>第 1 天 · 场景旁白</b><br>${escapeHtml(academicScenarios.find(({ id }) => id === (messages[0]?.sceneId || session.academic.sceneId))?.intro || academicScenarios[0].intro)}</p>` : ""}
         ${
           messages.length
-            ? messages.map((message, index) => MessageBubble(message, session.feedbacks, index, config)).join("")
+            ? messages.map((message, index) => {
+                const scene = session.academic && academicScenarios.find(({ id }) => id === (messages.slice(0, index + 1).findLast((item) => item.sceneId)?.sceneId || session.academic.sceneId));
+                const narration = session.academic && message.narration ? `<p class="academic-narration">${escapeHtml(message.narration).replace(/\n/g, "<br>")}</p>` : "";
+                return narration + MessageBubble(message, session.feedbacks, index, config, session.academic ? scene?.opponent || academicOpponent : "");
+              }).join("")
             : EmptyConversationState("当前还没有对话。", "开始对练或发送回复后，这里只显示本轮真实训练对话。")
         }
       </div>
@@ -348,17 +438,17 @@ function EmptyConversationState(title, text) {
   `;
 }
 
-function MessageBubble(message, feedbacks, index, config) {
+function MessageBubble(message, feedbacks, index, config, academic = false) {
   const isUser = message.role === "user";
   const assistantIndex = Math.floor(index / 2) - 1;
   const feedback = !isUser && assistantIndex >= 0 ? feedbacks[assistantIndex] : null;
   const role = isUser ? getPlayerRole(config) : getAiRole(config);
   return ChatBubble({
     side: isUser ? "right" : "left",
-    label: isUser ? `你：${role.name}` : `AI 对手：${role.name}`,
+    label: academic ? (isUser ? "你" : academic) : (isUser ? `你：${role.name}` : `AI 对手：${role.name}`),
     avatar: isUser ? "我" : "AI",
     content: getMessageContent(message),
-    meta: !isUser ? (feedback ? RoundFeedback(feedback, config) : AiSourceBadge(message.source, "真实 AI")) : "",
+    meta: !isUser && !(academic && message.source === "current_game_config") ? (feedback ? RoundFeedback(feedback, config) : AiSourceBadge(message.source, "真实 AI")) : "",
     className: "training-message-bubble"
   });
 }
@@ -491,15 +581,16 @@ function ensureImportMetaEnv() {
 function TrainingInputBar(session) {
   return `
     <section class="realtime-input-bar training-input-boundary">
-      <textarea data-session-input="training" data-enter-action="training-submit" placeholder="以当前练习视角发言">${escapeHtml(session.input)}</textarea>
+      <textarea data-session-input="training" data-enter-action="training-submit" placeholder="${session.academic ? "像平常聊天一样回复就好…" : "以当前练习视角发言"}"${session.academic ? ` aria-label="回复学术挑战中的同学" maxlength="2000"${session.isSubmitting ? " readonly" : ""}` : ""}>${escapeHtml(session.input)}</textarea>
       <button class="primary-button" data-action="training-submit" data-tour="training-submit" ${session.isSubmitting ? "disabled" : ""}>
-        ${session.isSubmitting ? "判断中..." : "发送"}
+        ${session.isSubmitting ? "判断中..." : session.academic && session.input && session.scenarioMessage.startsWith("AI 调用失败") ? "重试" : "发送"}
       </button>
     </section>
   `;
 }
 
 function TrainingFinishedPage(session) {
+  if (session.academic) return AcademicTrainingResult(session);
   const config = getGameConfig(session);
   const review = session.review || {};
   const result = review.result || session.result || "draw";
@@ -537,6 +628,73 @@ function TrainingFinishedPage(session) {
       </section>
       ${TrainingDevDebugPanel(session)}
     </div>
+  `;
+}
+
+function AcademicTrainingResult(session) {
+  const { persona, candidates, observations, insufficient } = session.academic;
+  const results = academicResults(observations);
+  return `
+    <div class="page training-game-page training-finished-page">
+      <button class="tiny-button training-back-button" data-action="reset-training-game">退出挑战</button>
+      <section class="training-review-card">
+        <span class="persona-kicker">学术人格挑战</span>
+        ${persona ? `
+          <h2>${escapeHtml(persona.name)}</h2>
+          <p>${persona.id} · ${escapeHtml(persona.animal)} · 隐藏学科 ${escapeHtml(persona.discipline)}</p>
+          <p>${escapeHtml(persona.keyword)}</p>
+          ${AcademicRadar(results)}
+        ` : insufficient ? `
+          <h2>这次还不能确定人格</h2>
+          <p>已记录 ${results.filter(({ score }) => score !== null).length} 个维度的真实表现；其他维度暂时缺少依据。先保留已确认的倾向，不猜测结果。</p>
+        ` : `
+          <h2>哪句话更像你？</h2>
+          <p>几种人格与本场表现同样接近，请选一句更贴近你的描述。</p>
+          <div class="training-review-actions">
+            ${candidates.map((candidate) => `<button class="secondary-button" data-action="confirm-academic-personality" data-persona-id="${candidate.id}">${escapeHtml(candidate.keyword)}</button>`).join("")}
+          </div>
+        `}
+        <p>基于《南研万象》原图鉴维度设计的趣味衍生测验，未经科学验证为等效量表。</p>
+      </section>
+      ${persona || insufficient ? `
+        <section class="training-review-detail" aria-label="行为依据">
+          ${results.map(({ score, evidence }, index) => score === null
+            ? ReviewBlock(academicDimensions[index].label, "未观察到足够的行为证据")
+            : ReviewBlock(`${academicDimensions[index].label} · ${Number(score.toFixed(2))} / 5`, `${academicTendency(index, score)}。你说：「${evidence}」`)
+          ).join("")}
+        </section>
+      ` : ""}
+      <section class="training-finished-transcript">
+        <h3>本局对话</h3>
+        ${TrainingChatPanel(session)}
+      </section>
+      <section class="training-review-actions">
+        ${persona ? '<button class="primary-button" data-action="save-academic-persona">保存为专属嘴替</button>' : ""}
+        <button class="secondary-button warm" data-action="start-academic-training">再来一局</button>
+      </section>
+    </div>
+  `;
+}
+
+function AcademicRadar(observations) {
+  const point = (index, radius) => {
+    const angle = (index / academicDimensions.length - 0.25) * Math.PI * 2;
+    return [170 + Math.cos(angle) * radius, 110 + Math.sin(angle) * radius];
+  };
+  const polygon = (radii) => radii.map((radius, index) => point(index, radius).join(",")).join(" ");
+  return `
+    <svg class="academic-radar" viewBox="0 0 340 228" role="img" aria-label="五维雷达图，刻度从内到外为 1 至 5">
+      ${[1, 2, 3, 4, 5].map((tick) => `<polygon points="${polygon(academicDimensions.map(() => tick * 16))}" fill="none" stroke="currentColor" opacity=".22"/>`).join("")}
+      ${academicDimensions.map((_, index) => {
+        const [x, y] = point(index, 80);
+        return `<line x1="170" y1="110" x2="${x}" y2="${y}" stroke="currentColor" opacity=".22"/>`;
+      }).join("")}
+      <polygon points="${polygon(observations.map(({ score }) => score * 16))}" fill="#ea573c" fill-opacity=".25" stroke="#b73721" stroke-width="2"/>
+      ${academicDimensions.map(({ label }, index) => {
+        const [x, y] = point(index, 102);
+        return `<text x="${x}" y="${y + 5}" text-anchor="middle" fill="currentColor" font-size="12">${label} ${Number(observations[index].score.toFixed(2))}</text>`;
+      }).join("")}
+    </svg>
   `;
 }
 
