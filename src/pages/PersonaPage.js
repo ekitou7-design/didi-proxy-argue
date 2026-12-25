@@ -24,7 +24,7 @@ function PersonaHeader(profile) {
   if (!profile) {
     return `
       <section class="persona-header-card empty-profile-card">
-        <div>
+        <div class="hud-copy-scroll">
           <span class="persona-kicker">当前嘴替</span>
           <h2>你还没有专属嘴替</h2>
           <p>先创建一个嘴替人格，再让它帮你说话。</p>
@@ -39,7 +39,7 @@ function PersonaHeader(profile) {
 
   return `
     <section class="persona-header-card">
-      <div class="persona-header-main">
+      <div class="persona-header-main hud-copy-scroll">
         <span class="persona-kicker">当前嘴替</span>
         <h2>${escapeHtml(getProfileName(profile))}</h2>
       </div>
@@ -68,6 +68,7 @@ function PersonaInfoSheet(profile) {
           <button class="tiny-button" data-action="close-persona-info">关闭</button>
         </div>
 
+        <div class="sheet-body-scroll">
         <div class="persona-info-block">
           <strong>一句话概括</strong>
           <p>${escapeHtml(summary)}</p>
@@ -97,6 +98,7 @@ function PersonaInfoSheet(profile) {
 
         <div class="persona-info-actions">
           <button class="tiny-button" data-action="open-feishu-settings" data-tour="persona-feishu">飞书设置</button>
+        </div>
         </div>
       </div>
     </section>
@@ -202,6 +204,7 @@ function ReplySettingsSheet(state) {
           <button class="tiny-button" data-action="close-reply-settings">完成</button>
         </div>
 
+        <div class="sheet-body-scroll">
         <div class="reply-setting-group">
           <strong>表达方式</strong>
           <div class="settings-chip-grid">
@@ -230,6 +233,7 @@ function ReplySettingsSheet(state) {
               )
               .join("")}
           </div>
+        </div>
         </div>
       </div>
     </section>
@@ -263,6 +267,7 @@ function PersonaCreateSheet(state, activeProfile) {
           <button class="tiny-button" data-action="close-persona-create">关闭</button>
         </div>
 
+        <div class="sheet-body-scroll">
         <div class="create-choice-grid">
           <button class="feature-card pink upload-entry" data-page="personaDistill" data-tour="persona-distill">
             <span class="feature-tone">TXT</span>
@@ -285,6 +290,7 @@ function PersonaCreateSheet(state, activeProfile) {
         </div>
 
         ${PersonaList(state, activeProfile)}
+        </div>
       </div>
     </section>
   `;

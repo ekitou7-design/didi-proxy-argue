@@ -82,12 +82,14 @@ export function TempDesktopContext(temp) {
   return `
     <section class="desktop-panel context-panel" data-tour="temp-settings" data-tour-priority="1">
       <h2>主线锁定</h2>
+      <div class="context-body-scroll">
       ${DesktopField("和谁吵", "temp.who", temp.who, "客服、室友、对象、同事")}
       ${DesktopField("对方说了什么", "temp.latest", temp.latest, "对方刚刚那句话")}
       ${DesktopField("前情提要", "temp.context", temp.context, "为什么吵起来")}
       ${DesktopField("我的诉求", "temp.goal", temp.goal, "想达成什么结果")}
       <h3>语气强度</h3>
       <div data-tour="temp-intensity" data-tour-priority="1">${DesktopChipGroup("temp", "tone", toneOptions, temp.tone)}</div>
+      </div>
       ${ConversationLifecycleControls({
         finishAction: "finish-temp-conversation",
         clearAction: "clear-temp-conversation",
@@ -102,6 +104,7 @@ export function PersonaDesktopContext(proxyPersona) {
   return `
     <section class="desktop-panel context-panel">
       <h2>嘴替人格</h2>
+      <div class="context-body-scroll">
       <p>${profile ? escapeHtml(getProfileName(profile)) : "还没有专属嘴替"}</p>
       <div class="desktop-tag-row">
         ${getProfileTagsForLayout(profile).map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}
@@ -114,6 +117,7 @@ export function PersonaDesktopContext(proxyPersona) {
       <div data-tour="persona-generate-reply" data-tour-priority="1">
         ${DesktopField("前情提要", "proxyPersona.replyForm.background", proxyPersona.replyForm.background, "这次冲突的背景")}
         ${DesktopField("我想表达", "proxyPersona.replyForm.goal", proxyPersona.replyForm.goal, "想守住的主线")}
+      </div>
       </div>
       ${ConversationLifecycleControls({
         finishAction: "finish-proxy-conversation",
@@ -129,7 +133,10 @@ export function TrainingDesktopContext(training) {
   const config = getGameConfig(training);
   return `
     <section class="desktop-panel context-panel">
-      ${TrainingPreviewContent(training, config, { includeTourTargets: true })}
+      <h2>本局预览</h2>
+      <div class="context-body-scroll">
+        ${TrainingPreviewContent(training, config, { includeTourTargets: true, hideHeading: true })}
+      </div>
       ${ConversationLifecycleControls({
         finishAction: "finish-training-game",
         clearAction: "clear-training-conversation",

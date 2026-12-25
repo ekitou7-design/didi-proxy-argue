@@ -328,7 +328,7 @@ export function TrainingPreviewContent(session, config = getGameConfig(session),
   const goalTourAttr = options.includeTourTargets ? ` data-tour="training-goals" data-tour-priority="1"` : "";
   return `
     <div class="training-preview-content">
-      <h2>本局预览</h2>
+      ${options.hideHeading ? "" : "<h2>本局预览</h2>"}
       <p><b>剧情：</b>${escapeHtml(trainingStoryValue(config) || "未填写")}</p>
       ${StanceJudgmentPreview(session)}
       <p><b>你的练习视角：</b>${escapeHtml(roleTitle(config.playerRoleKey))} · ${escapeHtml(playerRole.name || "未选择")}</p>
@@ -406,7 +406,7 @@ function TrainingGameHud(session) {
   return `
     <section class="realtime-settings-card training-settings-card training-hud">
       <div class="training-hud-head">
-        <div>
+        <div class="hud-copy-scroll">
           <span class="persona-kicker">训练中</span>
           <h2>${escapeHtml(config.scene || "吵架训练")}</h2>
           <p>你：${escapeHtml(playerRole.name)} / AI 对手：${escapeHtml(aiRole.name)}</p>

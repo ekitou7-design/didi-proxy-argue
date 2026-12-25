@@ -58,6 +58,7 @@ function FeishuSettingsSheet(feishu) {
           <h2>飞书接入设置</h2>
           <button class="tiny-button" data-action="close-feishu-settings">关闭</button>
         </div>
+        <div class="sheet-body-scroll">
         <p class="settings-copy">把 AI 生成的嘴替回复发送到飞书群，或配置飞书机器人自动回复。</p>
 
         <div class="feishu-settings-block">
@@ -93,6 +94,7 @@ function FeishuSettingsSheet(feishu) {
         </div>
 
         ${feishu.status ? `<p class="persona-chat-note">${escapeHtml(feishu.status)}</p>` : ""}
+        </div>
       </div>
     </section>
   `;

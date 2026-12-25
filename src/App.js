@@ -883,6 +883,13 @@ export default class App {
   render() {
     this.syncOnboardingForPage();
     const { page } = this.state;
+    const scrollKey = page + (page === "training" ? ":" + this.state.training.gameState : "");
+    const oldDialog = this.root.querySelector('[role="dialog"]');
+    const scrollSelectors = [".workspace-content", ".context-body-scroll", ".desktop-sidebar"];
+    const scrollPositions = this.lastScrollKey === scrollKey
+      ? scrollSelectors.map((selector) => this.root.querySelector(selector)?.scrollTop || 0) : [];
+    const dialogScroll = oldDialog?.querySelector(".sheet-body-scroll")?.scrollTop || 0;
+    this.lastScrollKey = scrollKey;
     const isRealtimePage =
       page === "temp" ||
       page === "persona" ||
@@ -903,7 +910,7 @@ export default class App {
           </header>
           <div class="desktop-workspace">
             <aside class="desktop-sidebar">${DesktopSidebar(this.state)}</aside>
-            <main class="page-scroll ${isRealtimePage ? "realtime-scroll" : ""} ${page === "persona" ? "persona-scroll" : ""}">${this.getPage()}</main>
+            <main class="page-scroll ${isRealtimePage ? "realtime-scroll" : ""} ${page === "persona" ? "persona-scroll" : ""}"><div class="workspace-content">${this.getPage()}</div></main>
             <aside class="desktop-context">${DesktopContextPanel(this.state)}</aside>
           </div>
           ${BottomNav(page)}
@@ -912,8 +919,14 @@ export default class App {
         </div>
       </div>
     `;
+    scrollPositions.forEach((position, index) => {
+      const container = this.root.querySelector(scrollSelectors[index]);
+      if (container) container.scrollTop = position;
+    });
     const dialog = this.root.querySelector('[role="dialog"]');
     if (dialog) {
+      const content = dialog.querySelector(".sheet-body-scroll");
+      if (content && oldDialog?.getAttribute("aria-label") === dialog.getAttribute("aria-label")) content.scrollTop = dialogScroll;
       dialog.setAttribute("aria-modal", "true");
       if (!dialog.contains(document.activeElement)) dialog.querySelector('button[data-action^="close-"],button:not(:disabled)')?.focus({ preventScroll: true });
     }

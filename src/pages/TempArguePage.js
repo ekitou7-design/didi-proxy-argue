@@ -20,7 +20,7 @@ function TempSettings(session) {
   return `
     <section class="realtime-settings-card temp-settings-card">
       <div class="settings-title-row">
-        <div>
+        <div class="hud-copy-scroll">
           <span class="persona-kicker">当前临时场景</span>
           <h2>${escapeHtml(scenario?.title || session.who || "临时对手")}</h2>
           <p>${escapeHtml(scenario?.background || session.context || "先补一下前情，嘴替才好接话。")}</p>
@@ -48,6 +48,7 @@ function TempSettingsSheet(session) {
         <button class="primary-button compact-full-button" data-action="generate-temp-scenario" ${session.scenarioStatus === "loading" ? "disabled" : ""}>
           ${session.scenarioStatus === "loading" ? "生成中..." : session.generatedScenario ? "刷新临时吵架场景" : "生成临时吵架场景"}
         </button>
+        <div class="sheet-body-scroll">
         ${session.generatedScenario ? TempScenarioSummary(session.generatedScenario) : ""}
         <div class="settings-grid">
           ${SmallField("和谁吵", "temp.who", session.who, "用户自己填写，例如：客服、同学、对象、室友")}
@@ -60,6 +61,7 @@ function TempSettingsSheet(session) {
             <span class="mini-field-title">攻击力</span>
             ${ChipGroup("tone", toneOptions, session.tone, "intensity")}
           </div>
+        </div>
         </div>
       </div>
     </section>
