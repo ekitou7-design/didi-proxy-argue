@@ -96,7 +96,7 @@ export function academicSessionSnapshot(training) {
     input: pending ? training.messages.at(-1).content : training.input,
     isSubmitting: false,
     generationRequestId: "",
-    scenarioMessage: pending ? "上次回复未完成，原文已恢复，可重新发送。" : preparing ? "上次场景生成未完成，可重新生成。" : training.scenarioMessage,
+    scenarioMessage: pending ? "上次回复未完成，原文已恢复，可重新发送。" : preparing ? "上次场景加载未完成，可重新抽取。" : training.scenarioMessage,
     chatHistories: []
   };
 }

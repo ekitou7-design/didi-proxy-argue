@@ -347,12 +347,12 @@ function TrainingPlayingPage(session) {
           <div class="training-hud-head">
             <div>
               <span class="persona-kicker">学术人格挑战</span>
-              <h2 role="status">${session.isSubmitting ? "准备五个新场景…" : "场景暂未就绪"}</h2>
+              <h2 role="status">${session.isSubmitting ? "正在抽取场景…" : "场景暂未就绪"}</h2>
               ${!session.isSubmitting && session.scenarioMessage ? `<p role="status">${escapeHtml(session.scenarioMessage)}</p>` : ""}
             </div>
             <button class="tiny-button" data-action="reset-training-game">退出挑战</button>
           </div>
-          ${session.isSubmitting ? '<div class="training-persuasion-track"><i class="academic-loading-bar"></i></div>' : '<button class="primary-button compact-full-button" data-action="start-academic-training">重新生成场景</button>'}
+          ${session.isSubmitting ? '<div class="training-persuasion-track"><i class="academic-loading-bar"></i></div>' : '<button class="primary-button compact-full-button" data-action="start-academic-training">重新抽取场景</button>'}
         </section>
       </div>
     `;

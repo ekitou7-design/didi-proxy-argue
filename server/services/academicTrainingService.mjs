@@ -1,9 +1,7 @@
 import { academicDimensions, academicTurnLimit } from "../../src/domain/academicPersonality.js";
 import { requestJsonFromAI } from "../openaiClient.mjs";
-import { dialogueStyle, academicSceneGeneration } from "../dialogueStyle.mjs";
+import { academicSceneLibrary } from "./academicSceneLibrary.mjs";
 
-// Only theme labels are reused between games. Actual stories, speakers and lines are generated anew.
-const themes = ["小组作业", "组会意见", "课程选题", "图书馆借书", "学习笔记", "老师改要求", "共享资料", "临时分工", "课堂讨论", "作业署名", "汇报前夕", "同学求助", "截止日期", "老师批评", "查找原文", "学习计划", "答辩准备", "同学意见不合", "意外新发现", "作业反馈"];
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 const text = (value, limit) => typeof value === "string" && value.trim() && value.trim().length <= limit ? value.trim() : "";
 function shuffle(items) {
@@ -20,29 +18,23 @@ function normalizeScene(scene) {
   return title && intro && opponent && opening ? { title, intro, opponent, opening, dimension: scene.dimension } : null;
 }
 
-async function startChallenge(body, requestAI) {
-  const recent = Array.isArray(body.recentThemes) ? body.recentThemes.filter((item) => themes.includes(item)).slice(0, academicTurnLimit) : [];
-  const selected = shuffle(themes.filter((item) => !recent.includes(item))).slice(0, academicTurnLimit);
+function startChallenge(body) {
+  const known = new Set(academicSceneLibrary.map(({ theme }) => theme));
+  const recent = new Set(Array.isArray(body.recentThemes) ? body.recentThemes.filter((theme) => known.has(theme)).slice(0, academicTurnLimit) : []);
   const dimensions = shuffle(academicDimensions.map((_, index) => index));
-  const plan = dimensions.map((dimension, index) => ({
-    theme: selected[index],
-    dimension,
-    axis: academicDimensions[dimension].label,
-    anchors: academicDimensions[dimension].anchors
-  }));
-  const result = await requestAI({
-    system: academicSceneGeneration + "\n" + dialogueStyle + "\n只输出 JSON：{\"scenes\":[{\"title\":\"短标题\",\"intro\":\"场景旁白\",\"opponent\":\"同学姓名\",\"opening\":\"一句话\"}]}，恰好五项，顺序与给定计划相同。不要输出额外解释。",
-    user: JSON.stringify({ plan }),
-    temperature: 0.95,
-    maxCompletionTokens: 1000
-  });
-  if (!Array.isArray(result?.scenes) || result.scenes.length !== academicTurnLimit) throw fail("场景生成数量不正确，请重试。", 502);
-  const scenes = result.scenes.map((scene, index) => normalizeScene({ ...scene, dimension: dimensions[index] }));
-  if (scenes.some((scene) => !scene || scene.intro.length > 45 || scene.opening.length > 35 || scene.title.length > 12 || scene.opponent.length > 12) || ["title", "opening", "opponent"].some((field) => new Set(scenes.map((scene) => scene[field])).size !== academicTurnLimit))
-    throw fail("场景过长或重复，请重新生成。", 502);
-  const neutral = /^(?:[你您](?:们)?(?:怎么看|怎么想|觉得呢|会怎么做|打算怎么做|有什么想法|觉得怎么样)|(?:咱们|我们)?(?:要不|要不要)(?:先)?(?:试试|试一下|聊聊|商量一下|看看)|(?:这个|那个)?拓展还弄吗)[？?。！!\s]*$/;
-  if (scenes.some(({ opening }) => neutral.test(opening))) throw fail("场景缺少具体分歧，请重新生成。", 502);
-  return { source: "ai", scenes: scenes.map((scene, index) => ({ ...scene, id: "round-" + (index + 1), theme: selected[index] })) };
+  // One scene per dimension and family, with no exact repeat from last game.
+  function choose(index, families, avoidRecent) {
+    if (index === dimensions.length) return [];
+    for (const scene of shuffle(academicSceneLibrary.filter((item) => item.dimension === dimensions[index] &&
+      !families.includes(item.family) && (!avoidRecent || !recent.has(item.theme))))) {
+      const tail = choose(index + 1, [...families, scene.family], avoidRecent);
+      if (tail) return [scene, ...tail];
+    }
+    return null;
+  }
+  const scenes = choose(0, [], true) || choose(0, [], false);
+  if (!scenes || scenes.length !== academicTurnLimit) throw fail("题库暂未就绪，请重试。", 502);
+  return { source: "scene_library", scenes: scenes.map(({ family, ...scene }, index) => ({ ...scene, id: "round-" + (index + 1) })) };
 }
 
 async function scoreAnswer(body, requestAI) {
@@ -65,7 +57,7 @@ async function scoreAnswer(body, requestAI) {
 }
 
 export async function handleAcademicTrainingReply(body = {}, requestAI = requestJsonFromAI) {
-  if (body.action === "start") return startChallenge(body, requestAI);
+  if (body.action === "start") return startChallenge(body);
   if (body.action === "score") return scoreAnswer(body, requestAI);
   throw fail("学术挑战玩法已更新，请刷新页面开始新的挑战。");
 }

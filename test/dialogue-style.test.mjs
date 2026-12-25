@@ -10,7 +10,7 @@ import { buildTrainingGamePrompt, normalizeTrainingGameInput } from "../server/s
 import { handleAcademicTrainingReply } from "../server/services/academicTrainingService.mjs";
 import { initialTrainingSession } from "../src/data/mockData.js";
 
-test("all four runtime modes use the same project dialogue skill", async () => {
+test("dialogue modes share the style Skill; academic scenarios are reviewed and never generated live", async () => {
   assert.match(dialogueStyle, /真人对话规则/);
   assert.ok(!dialogueStyle.startsWith("---"));
   assert.match(academicSceneGeneration, /简单校园情境/);
@@ -34,9 +34,14 @@ test("all four runtime modes use the same project dialogue skill", async () => {
     assert.equal(prompt.system.split(dialogueStyle).length - 1, 1);
     assert.ok(!prompt.system.includes(academicSceneGeneration));
   }
-  await handleAcademicTrainingReply({ action: "start" }, async ({ system }) => {
-    assert.equal(system.split(dialogueStyle).length - 1, 1);
-    assert.equal(system.split(academicSceneGeneration).length - 1, 1);
-    return { scenes: Array.from({ length:5 }, (_,i) => ({title:"话题"+i,intro:"校园场景"+i,opponent:"同学"+i,opening:"你怎么看"+i})) };
+  const library = await handleAcademicTrainingReply({ action: "start" }, async () => assert.fail("opening must not call AI"));
+  assert.equal(library.source, "scene_library");
+  assert.equal(library.scenes.length, 5);
+  const answer = "我想先核对原始资料";
+  const score = await handleAcademicTrainingReply({ action: "score", scene: library.scenes[0], answer }, async ({ system }) => {
+    assert.ok(!system.includes(dialogueStyle));
+    assert.ok(!system.includes(academicSceneGeneration));
+    return { score: 1, evidence: answer };
   });
+  assert.equal(score.source, "ai");
 });

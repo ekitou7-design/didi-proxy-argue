@@ -463,7 +463,7 @@ function trimSentence(value, maxLength) {
 }
 
 function academicOpeningMessage(scene, index) {
-  return { role: "assistant", content: scene.opening, sceneId: scene.id, source: "ai",
+  return { role: "assistant", content: scene.opening, sceneId: scene.id, source: "current_game_config",
     narration: "第 " + (index + 1) + " 天 · " + scene.title + "\n" + scene.intro };
 }
 
@@ -471,7 +471,7 @@ export async function startAcademicTraining(app) {
   const training = app.state.training;
   if (training.scenarioStatus === "loading" || training.isSubmitting) return;
   if (training.gameState !== "idle" && !training.academic) return;
-  const recentThemes = training.academic?.scenes?.map(({ theme }) => theme).filter(Boolean) || [];
+  const recentThemes = training.academic?.scenes?.length ? training.academic.scenes.map(({ theme }) => theme).filter(Boolean) : readJson("didi_academic_recent_themes", []);
   const academic = {
     previousTraining: training.academic?.previousTraining || training,
     profileId: `academic-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -480,23 +480,24 @@ export async function startAcademicTraining(app) {
   app.setState({
     training: clearTrainingSessionState(training, {
       gameState: "playing", step: "chat", trainingMode: "academic",
-      scenarioStatus: "loading", scenarioMessage: "AI 正在为你准备五个全新场景…", isSubmitting: true, academic
+      scenarioStatus: "loading", scenarioMessage: "正在抽取五个场景…", isSubmitting: true, academic
     })
   });
   try {
     const result = await submitTrainingReply({ action: "start", recentThemes }, { academic: true });
     if (app.state.training.academic?.profileId !== academic.profileId) return;
-    assertAiSource(result, "学术挑战");
+    if (result?.source !== "scene_library") throw new Error("场景来源异常，请重试。");
     const scenes = result.scenes;
     if (!Array.isArray(scenes) || scenes.length !== academicTurnLimit || new Set(scenes.map(({ dimension }) => dimension)).size !== academicTurnLimit ||
       scenes.some((scene) => !scene?.id || !scene.title || !scene.intro || !scene.opponent || !scene.opening || !Number.isInteger(scene.dimension) || scene.dimension < 0 || scene.dimension >= academicTurnLimit))
       throw new Error("场景格式有误，请重试。");
+    try { writeJson("didi_academic_recent_themes", scenes.map(({ theme }) => theme)); } catch { /* Optional local preference only. */ }
     app.setState({ training: { ...app.state.training, scenarioStatus: "ready", scenarioMessage: "", isSubmitting: false,
       messages: [academicOpeningMessage(scenes[0], 0)], academic: { ...academic, scenes } } });
   } catch (error) {
     if (app.state.training.academic?.profileId !== academic.profileId) return;
     app.setState({ training: { ...app.state.training, scenarioStatus: "error", isSubmitting: false,
-      scenarioMessage: `AI 场景生成失败：${error.message || "请重试。"}` } });
+      scenarioMessage: `场景加载失败：${error.message || "请重试。"}` } });
   }
 }
 

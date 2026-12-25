@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { handleAcademicTrainingReply } from "../server/services/academicTrainingService.mjs";
+import { academicSceneLibrary } from "../server/services/academicSceneLibrary.mjs";
 import {
   confirmAcademicPersonality, finishTrainingGame, handleTrainingSubmit, resetTrainingGame, startAcademicTraining
 } from "../src/controllers/trainingController.js";
@@ -54,34 +55,38 @@ function makeApp(training) {
   return { state: { training }, setState(update) { Object.assign(this.state, update); } };
 }
 async function openGame(recentThemes = []) {
-  return handleAcademicTrainingReply({ action: "start", recentThemes }, async ({ system, user }) => {
-    assert.match(system, /玩家不需要任何专业知识/);
-    assert.match(system, /最多45字符/);
-    assert.match(system, /最多35字符/);
-    assert.match(system, /每幕必须有明确冲突/);
-    assert.match(system, /不能只是普通任务咨询/);
-    const { plan } = JSON.parse(user);
-    assert.equal(new Set(plan.map(({ dimension }) => dimension)).size, 5);
-    assert.equal(new Set(plan.map(({ theme }) => theme)).size, 5);
-    assert.ok(plan.every(({ theme }) => !recentThemes.includes(theme)));
-    return { scenes: sceneList };
-  });
+  return handleAcademicTrainingReply({ action: "start", recentThemes }, async () => assert.fail("starting must not call AI"));
 }
 
-test("AI generates five independent scenes with randomized dimension coverage, distinct themes and actors", async () => {
-  const { scenes } = await openGame();
-  assert.equal(scenes.length, 5);
-  assert.deepEqual(scenes.map(({ dimension }) => dimension).sort(), [0, 1, 2, 3, 4]);
-  assert.equal(new Set(scenes.map(({ id }) => id)).size, 5);
-  assert.equal(new Set(scenes.map(({ opponent }) => opponent)).size, 5);
-  assert.equal(scenes[0].opening, sceneList[0].opening);
-  const next = await openGame(scenes.map(({ theme }) => theme));
-  assert.ok(next.scenes.every(({ theme }) => !scenes.some((old) => old.theme === theme)));
-  await assert.rejects(handleAcademicTrainingReply({ action: "start" }, async () => ({ scenes: Array(5).fill(sceneList[0]) })), /场景过长或重复/);
-  await assert.rejects(handleAcademicTrainingReply({ action: "start" }, async () => ({ scenes: [] })), /数量不正确/);
-  await assert.rejects(handleAcademicTrainingReply({ action: "start" }, async () => ({ scenes: sceneList.map((scene, i) => i === 0 ? { ...scene, opening: "你怎么看？" } : scene) })), /缺少具体分歧/);
-  await assert.rejects(handleAcademicTrainingReply({ action: "start" }, async () => ({ scenes: sceneList.map((scene, i) => i === 0 ? { ...scene, intro: "字".repeat(46) } : scene) })), /场景过长或重复/);
-  await assert.rejects(handleAcademicTrainingReply({ action: "start" }, async () => ({ scenes: sceneList.map((scene, i) => i === 0 ? { ...scene, opening: "字".repeat(36) } : scene) })), /场景过长或重复/);
+test("25 reviewed scenes, 50 random five-axis games, distinct settings and no adjacent repeats", async () => {
+  assert.equal(academicSceneLibrary.length, 25);
+  assert.equal(new Set(academicSceneLibrary.map(({ theme }) => theme)).size, 25);
+  for (let axis = 0; axis < 5; axis++) {
+    const pool = academicSceneLibrary.filter(({ dimension }) => dimension === axis);
+    assert.equal(pool.length, 5);
+    assert.equal(new Set(pool.map(({ family }) => family)).size, 5);
+  }
+  for (const scene of academicSceneLibrary) {
+    assert.ok(scene.title.length <= 12 && scene.opponent.length <= 12);
+    assert.ok(scene.intro.length >= 8 && scene.intro.length <= 45);
+    assert.ok(scene.opening.length >= 6 && scene.opening.length <= 35);
+    assert.doesNotMatch(scene.opening, /你怎么看|你会怎么做|要不要试试|你有什么想法/);
+  }
+  let previous = [];
+  for (let run = 0; run < 50; run++) {
+    const { source, scenes } = await openGame(previous);
+    assert.equal(source, "scene_library");
+    assert.equal(scenes.length, 5);
+    assert.deepEqual(scenes.map(({ dimension }) => dimension).sort(), [0, 1, 2, 3, 4]);
+    assert.equal(new Set(scenes.map(({ id }) => id)).size, 5);
+    assert.equal(new Set(scenes.map(({ opponent }) => opponent)).size, 5);
+    assert.ok(scenes.every(({ theme }) => !previous.includes(theme)));
+    const selected = scenes.map((scene) => academicSceneLibrary.find(({ theme }) => theme === scene.theme));
+    assert.ok(selected.every(Boolean));
+    assert.equal(new Set(selected.map(({ family }) => family)).size, 5);
+    assert.ok(scenes.every((scene, i) => scene.intro === selected[i].intro && scene.opening === selected[i].opening && scene.dimension === selected[i].dimension));
+    previous = scenes.map(({ theme }) => theme);
+  }
 });
 
 test("one independent answer scores only its assigned axis; no antagonist reply and no fabricated evidence", async () => {
@@ -135,7 +140,7 @@ test("five rounds switch scenes, preserve answers on failure, emit one score eac
   const app = makeApp(original);
   app.showAcademicFeedback = (changes) => emitted.push(changes);
   await startAcademicTraining(app);
-  assert.match(TrainingPage(app.state.training), /重新生成场景/);
+  assert.match(TrainingPage(app.state.training), /重新抽取场景/);
   assert.equal(app.state.training.isSubmitting, false);
   await startAcademicTraining(app);
   const scenes = app.state.training.academic.scenes;
