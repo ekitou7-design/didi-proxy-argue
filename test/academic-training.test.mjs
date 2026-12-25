@@ -55,7 +55,9 @@ function makeApp(training) {
 }
 async function openGame(recentThemes = []) {
   return handleAcademicTrainingReply({ action: "start", recentThemes }, async ({ system, user }) => {
-    assert.match(system, /每幕独立发生在不同的日期/);
+    assert.match(system, /玩家不需要任何专业知识/);
+    assert.match(system, /最多45字符/);
+    assert.match(system, /最多35字符/);
     const { plan } = JSON.parse(user);
     assert.equal(new Set(plan.map(({ dimension }) => dimension)).size, 5);
     assert.equal(new Set(plan.map(({ theme }) => theme)).size, 5);
@@ -73,8 +75,10 @@ test("AI generates five independent scenes with randomized dimension coverage, d
   assert.equal(scenes[0].opening, sceneList[0].opening);
   const next = await openGame(scenes.map(({ theme }) => theme));
   assert.ok(next.scenes.every(({ theme }) => !scenes.some((old) => old.theme === theme)));
-  await assert.rejects(handleAcademicTrainingReply({ action: "start" }, async () => ({ scenes: Array(5).fill(sceneList[0]) })), /未通过检查/);
+  await assert.rejects(handleAcademicTrainingReply({ action: "start" }, async () => ({ scenes: Array(5).fill(sceneList[0]) })), /场景过长或重复/);
   await assert.rejects(handleAcademicTrainingReply({ action: "start" }, async () => ({ scenes: [] })), /数量不正确/);
+  await assert.rejects(handleAcademicTrainingReply({ action: "start" }, async () => ({ scenes: sceneList.map((scene, i) => i === 0 ? { ...scene, intro: "字".repeat(46) } : scene) })), /场景过长或重复/);
+  await assert.rejects(handleAcademicTrainingReply({ action: "start" }, async () => ({ scenes: sceneList.map((scene, i) => i === 0 ? { ...scene, opening: "字".repeat(36) } : scene) })), /场景过长或重复/);
 });
 
 test("one independent answer scores only its assigned axis; no antagonist reply and no fabricated evidence", async () => {

@@ -1,9 +1,9 @@
 import { academicDimensions, academicTurnLimit } from "../../src/domain/academicPersonality.js";
 import { requestJsonFromAI } from "../openaiClient.mjs";
-import { dialogueStyle } from "../dialogueStyle.mjs";
+import { dialogueStyle, academicSceneGeneration } from "../dialogueStyle.mjs";
 
 // Only theme labels are reused between games. Actual stories, speakers and lines are generated anew.
-const themes = ["组会汇报", "实验意外", "选题讨论", "文献阅读", "小组合作", "论文修改", "实地调研", "数据分析", "学术讲座", "跨专业交流", "图书馆查资料", "课程报告", "实验室安全", "投稿返修", "学术会议", "研究计划", "导师反馈", "项目答辩", "校园学术活动", "截止日期"];
+const themes = ["小组作业", "组会意见", "课程选题", "图书馆借书", "学习笔记", "老师改要求", "共享资料", "临时分工", "课堂讨论", "作业署名", "汇报前夕", "同学求助", "截止日期", "老师批评", "查找原文", "学习计划", "答辩准备", "同学意见不合", "意外新发现", "作业反馈"];
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 const text = (value, limit) => typeof value === "string" && value.trim() && value.trim().length <= limit ? value.trim() : "";
 function shuffle(items) {
@@ -31,15 +31,15 @@ async function startChallenge(body, requestAI) {
     anchors: academicDimensions[dimension].anchors
   }));
   const result = await requestAI({
-    system: "设计五幕中国高校研究生日常互动。每幕独立发生在不同的日期，人物名字、地点、事件和矛盾都不同。按用户数据中的五个指定主题和观察维度依次设计。用一个具体而自然的校园情境，让玩家一句自由回答就有机会体现该维度的倾向；不要把维度、评分、测试题或两端选项直接说出来。不是五幕都吵架，可以有小矛盾、求助、临时决策、同学意见分歧等。每幕 intro 是2句以内的简短场景旁白，交代时间、人物关系和眼前事，不编玩家已经说过或做过的话；opening 是该人物当面或在群里说的一句自然中文台词，有一个具体需要玩家回应的事情，不机械逼问、不教学，不写玩家回复。title 为短标题，opponent 为带身份的不同姓名。\n" + dialogueStyle + "\n只输出 JSON：{\"scenes\":[{\"title\":\"短标题\",\"intro\":\"场景旁白\",\"opponent\":\"同学姓名\",\"opening\":\"一句话\"}]}，恰好五项，顺序与给定计划相同。不要输出其他字段或额外解释。",
+    system: academicSceneGeneration + "\n" + dialogueStyle + "\n只输出 JSON：{\"scenes\":[{\"title\":\"短标题\",\"intro\":\"场景旁白\",\"opponent\":\"同学姓名\",\"opening\":\"一句话\"}]}，恰好五项，顺序与给定计划相同。不要输出额外解释。",
     user: JSON.stringify({ plan }),
     temperature: 0.95,
-    maxCompletionTokens: 1700
+    maxCompletionTokens: 1000
   });
   if (!Array.isArray(result?.scenes) || result.scenes.length !== academicTurnLimit) throw fail("场景生成数量不正确，请重试。", 502);
   const scenes = result.scenes.map((scene, index) => normalizeScene({ ...scene, dimension: dimensions[index] }));
-  if (scenes.some((scene) => !scene) || ["title", "opening", "opponent"].some((field) => new Set(scenes.map((scene) => scene[field])).size !== academicTurnLimit))
-    throw fail("场景生成未通过检查，请重试。", 502);
+  if (scenes.some((scene) => !scene || scene.intro.length > 45 || scene.opening.length > 35 || scene.title.length > 12 || scene.opponent.length > 12) || ["title", "opening", "opponent"].some((field) => new Set(scenes.map((scene) => scene[field])).size !== academicTurnLimit))
+    throw fail("场景过长或重复，请重新生成。", 502);
   return { source: "ai", scenes: scenes.map((scene, index) => ({ ...scene, id: "round-" + (index + 1), theme: selected[index] })) };
 }
 
