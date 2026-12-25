@@ -41,10 +41,10 @@ test("24 target vectors match and the confirmation unlocks P12 and P16 independe
 
 const sceneList = [
   { title: "核对引用", intro: "上午组会之前，同学想只用二手资料。", opponent: "同学甲", opening: "这篇综述里不是都写了吗？" },
-  { title: "实验准备", intro: "次日实验台旁，器材已经摆好。", opponent: "同学乙", opening: "要不咱们先试一下？" },
+  { title: "实验准备", intro: "次日实验台旁，器材已经摆好。", opponent: "同学乙", opening: "别排计划了，咱们现在直接试！" },
   { title: "新题目", intro: "周三翻阅资料时出现一个新方向。", opponent: "同学丙", opening: "这点跟课题没关系，还要继续查吗？" },
-  { title: "小组作业", intro: "周四的小组任务少一个人负责整理。", opponent: "同学丁", opening: "剩下的要不咱俩各做各的？" },
-  { title: "答辩前夕", intro: "周五的答辩越来越近，你还没准备完。", opponent: "同学戊", opening: "你今天还要留在这儿准备吗？" }
+  { title: "小组作业", intro: "周四的小组任务少一个人负责整理。", opponent: "同学丁", opening: "我那部分不写了，你们帮我补上吧。" },
+  { title: "答辩前夕", intro: "周五的答辩越来越近，你还没准备完。", opponent: "同学戊", opening: "明天就答辩了，你还想让大家等你？" }
 ];
 const answer = ["我先找一手资料", "列好计划再动手", "完成要求就交", "叫大家来一起分工", "心里慌就找同伴一起缓冲"];
 const scores = [1, 1, 1, 5, 5];
@@ -58,6 +58,8 @@ async function openGame(recentThemes = []) {
     assert.match(system, /玩家不需要任何专业知识/);
     assert.match(system, /最多45字符/);
     assert.match(system, /最多35字符/);
+    assert.match(system, /每幕必须有明确冲突/);
+    assert.match(system, /不能只是普通任务咨询/);
     const { plan } = JSON.parse(user);
     assert.equal(new Set(plan.map(({ dimension }) => dimension)).size, 5);
     assert.equal(new Set(plan.map(({ theme }) => theme)).size, 5);
@@ -77,6 +79,7 @@ test("AI generates five independent scenes with randomized dimension coverage, d
   assert.ok(next.scenes.every(({ theme }) => !scenes.some((old) => old.theme === theme)));
   await assert.rejects(handleAcademicTrainingReply({ action: "start" }, async () => ({ scenes: Array(5).fill(sceneList[0]) })), /场景过长或重复/);
   await assert.rejects(handleAcademicTrainingReply({ action: "start" }, async () => ({ scenes: [] })), /数量不正确/);
+  await assert.rejects(handleAcademicTrainingReply({ action: "start" }, async () => ({ scenes: sceneList.map((scene, i) => i === 0 ? { ...scene, opening: "你怎么看？" } : scene) })), /缺少具体分歧/);
   await assert.rejects(handleAcademicTrainingReply({ action: "start" }, async () => ({ scenes: sceneList.map((scene, i) => i === 0 ? { ...scene, intro: "字".repeat(46) } : scene) })), /场景过长或重复/);
   await assert.rejects(handleAcademicTrainingReply({ action: "start" }, async () => ({ scenes: sceneList.map((scene, i) => i === 0 ? { ...scene, opening: "字".repeat(36) } : scene) })), /场景过长或重复/);
 });

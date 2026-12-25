@@ -40,6 +40,8 @@ async function startChallenge(body, requestAI) {
   const scenes = result.scenes.map((scene, index) => normalizeScene({ ...scene, dimension: dimensions[index] }));
   if (scenes.some((scene) => !scene || scene.intro.length > 45 || scene.opening.length > 35 || scene.title.length > 12 || scene.opponent.length > 12) || ["title", "opening", "opponent"].some((field) => new Set(scenes.map((scene) => scene[field])).size !== academicTurnLimit))
     throw fail("场景过长或重复，请重新生成。", 502);
+  const neutral = /^(?:[你您](?:们)?(?:怎么看|怎么想|觉得呢|会怎么做|打算怎么做|有什么想法|觉得怎么样)|(?:咱们|我们)?(?:要不|要不要)(?:先)?(?:试试|试一下|聊聊|商量一下|看看)|(?:这个|那个)?拓展还弄吗)[？?。！!\s]*$/;
+  if (scenes.some(({ opening }) => neutral.test(opening))) throw fail("场景缺少具体分歧，请重新生成。", 502);
   return { source: "ai", scenes: scenes.map((scene, index) => ({ ...scene, id: "round-" + (index + 1), theme: selected[index] })) };
 }
 
