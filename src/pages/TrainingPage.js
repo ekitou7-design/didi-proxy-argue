@@ -384,7 +384,7 @@ function AcademicTrainingHud(session) {
         <div>
           <span class="persona-kicker">学术人格挑战</span>
           <h2>${escapeHtml(scene.title)}</h2>
-          <p>第 ${index + 1} / ${scenes.length} 回合</p>
+          <p>第 ${index + 1} / ${scenes.length} 回合 · 每幕只需回答一句</p>
         </div>
         <div class="training-status-actions">
           <button class="tiny-button" data-action="finish-training-game" ${session.isSubmitting ? "disabled" : ""}>结束并查看</button>

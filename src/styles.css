@@ -4311,33 +4311,9 @@ button:disabled { cursor: not-allowed; opacity: .56; transform: none; }
 .training-review-actions { padding: 0; border: 0; background: transparent; box-shadow: none; }
 .training-finished-page { padding-bottom: 24px; }
 
-/* One academic scene is a compact interaction, not an empty long chat log. */
-.academic-challenge-page {
-  grid-template-rows: auto minmax(0, max-content) auto;
-  align-content: center;
-  gap: 16px;
-  width: 100%;
-  max-width: 800px;
-  margin-inline: auto;
-}
-.academic-preparing-page { grid-template-rows: auto; align-content: center; }
+/* Keep the standard training workspace; only prevent the score animation from clipping. */
 .academic-challenge-page .training-hud { overflow: visible; }
-.academic-challenge-page .training-dialog-panel { min-height: 0; }
-.academic-challenge-page .training-chat-scroll { gap: 14px; padding: 14px 8px 12px; }
-.academic-challenge-page .academic-narration {
-  width: min(100%, 620px);
-  max-width: 100%;
-  margin: 0 auto;
-  padding: 12px 14px;
-  text-align: left;
-  font-size: 15px;
-  line-height: 1.55;
-  background: #eee6da;
-  color: var(--ink);
-}
-.academic-challenge-page .training-message-bubble .chat-bubble-body p { font-size: 16px; line-height: 1.6; }
 .academic-challenge-page .training-hud.academic-feedback-anchor .academic-feedback-float { top: calc(100% + 16px); }
-.academic-result-page { width: 100%; max-width: 860px; }
 .academic-result-hero { background: var(--green); padding: clamp(14px, 3vw, 24px); }
 .academic-result-main { display: grid; align-items: center; gap: 8px; }
 .academic-result-name h2 { font-size: clamp(28px, 4vw, 42px); line-height: 1.15; margin: 14px 0; }
@@ -4357,8 +4333,6 @@ button:disabled { cursor: not-allowed; opacity: .56; transform: none; }
 
 @media (min-width: 768px) {
   .desktop-sidebar, .desktop-context { padding: 0 7px 7px 0; }
-  .desktop-workspace:has(.academic-challenge-page, .academic-result-page) { grid-template-columns: minmax(180px, 260px) minmax(0, 1fr); }
-  .desktop-workspace:has(.academic-challenge-page, .academic-result-page) .desktop-context { display: none; }
   .academic-result-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .persona-sheet-backdrop { position: fixed; align-items: center; justify-content: center; padding: 24px; overflow: auto; }
   .persona-create-sheet, .persona-info-sheet, .feishu-settings-sheet, .reply-settings-sheet {
@@ -4371,9 +4345,6 @@ button:disabled { cursor: not-allowed; opacity: .56; transform: none; }
 }
 @media (max-width: 767px) {
   .tiny-button { min-height: 34px; }
-  .academic-challenge-page { gap: 12px; }
-  .academic-challenge-page .training-status-actions { gap: 6px; grid-template-columns: 1fr; }
-  .academic-challenge-page .training-hud h2 { font-size: 19px; }
   .academic-result-actions { gap: 8px; }
   .academic-result-actions button { font-size: 13px; padding-inline: 8px; }
   .academic-result-chart .academic-radar { max-height: 205px; }
