@@ -62,9 +62,8 @@ export const academicScenarios = [
 ];
 export const academicOpening = academicScenarios[0].opening;
 
-// Experience window: at least three turns, never beyond eight. Evidence decides when to finish.
-export const academicMinTurns = 3;
-export const academicTurnLimit = 8;
+// Five independent academic situations, one observation dimension per answer.
+export const academicTurnLimit = 5;
 
 export function academicResults(observations = []) {
   return academicDimensions.map((_, dimension) => {
@@ -85,15 +84,19 @@ export function academicFeedback(previous = [], current = []) {
 export function academicSessionSnapshot(training) {
   if (!training?.academic) return null;
   const pending = training.isSubmitting && training.messages.at(-1)?.role === "user";
+  const legacy = training.gameState === "playing" && !Array.isArray(training.academic.scenes);
+  const preparing = training.scenarioStatus === "loading" && training.academic.scenes?.length === 0;
   return {
     ...training,
-    academic: training.gameState === "finished" && !training.academic.persona
+    ...(legacy ? { gameState: "finished", step: "finished" } : {}),
+    ...(preparing ? { scenarioStatus: "error" } : {}),
+    academic: (training.gameState === "finished" || legacy) && !training.academic.persona
       ? settleAcademicPersonality(training.academic) : training.academic,
     messages: pending ? training.messages.slice(0, -1) : training.messages,
     input: pending ? training.messages.at(-1).content : training.input,
     isSubmitting: false,
     generationRequestId: "",
-    scenarioMessage: pending ? "上次回复未完成，原文已恢复，可重新发送。" : training.scenarioMessage,
+    scenarioMessage: pending ? "上次回复未完成，原文已恢复，可重新发送。" : preparing ? "上次场景生成未完成，可重新生成。" : training.scenarioMessage,
     chatHistories: []
   };
 }

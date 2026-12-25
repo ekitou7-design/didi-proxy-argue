@@ -1,5 +1,5 @@
 import {
-  academicScenarios,
+  academicTurnLimit,
   academicFeedback,
   settleAcademicPersonality
 } from "../domain/academicPersonality.js";
@@ -462,29 +462,42 @@ function trimSentence(value, maxLength) {
   return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
 }
 
-export function startAcademicTraining(app) {
+function academicOpeningMessage(scene, index) {
+  return { role: "assistant", content: scene.opening, sceneId: scene.id, source: "ai",
+    narration: "第 " + (index + 1) + " 天 · " + scene.title + "\n" + scene.intro };
+}
+
+export async function startAcademicTraining(app) {
   const training = app.state.training;
   if (training.scenarioStatus === "loading" || training.isSubmitting) return;
   if (training.gameState !== "idle" && !training.academic) return;
-  const availableScenarios = academicScenarios.filter(({ id }) => id !== training.academic?.sceneId);
-  const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)];
+  const recentThemes = training.academic?.scenes?.map(({ theme }) => theme).filter(Boolean) || [];
+  const academic = {
+    previousTraining: training.academic?.previousTraining || training,
+    profileId: `academic-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    observations: [], scenes: [], sceneIndex: 0, candidates: [], persona: null
+  };
   app.setState({
     training: clearTrainingSessionState(training, {
-      gameState: "playing",
-      step: "chat",
-      scenarioMessage: "",
-      trainingMode: "academic",
-      messages: [{ role: "assistant", content: scenario.opening, sceneId: scenario.id, source: "current_game_config" }],
-      academic: {
-        previousTraining: training.academic?.previousTraining || training,
-        profileId: `academic-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        observations: [],
-        sceneId: scenario.id,
-        candidates: [],
-        persona: null
-      }
+      gameState: "playing", step: "chat", trainingMode: "academic",
+      scenarioStatus: "loading", scenarioMessage: "AI 正在为你准备五个全新场景…", isSubmitting: true, academic
     })
   });
+  try {
+    const result = await submitTrainingReply({ action: "start", recentThemes }, { academic: true });
+    if (app.state.training.academic?.profileId !== academic.profileId) return;
+    assertAiSource(result, "学术挑战");
+    const scenes = result.scenes;
+    if (!Array.isArray(scenes) || scenes.length !== academicTurnLimit || new Set(scenes.map(({ dimension }) => dimension)).size !== academicTurnLimit ||
+      scenes.some((scene) => !scene?.id || !scene.title || !scene.intro || !scene.opponent || !scene.opening || !Number.isInteger(scene.dimension) || scene.dimension < 0 || scene.dimension >= academicTurnLimit))
+      throw new Error("场景格式有误，请重试。");
+    app.setState({ training: { ...app.state.training, scenarioStatus: "ready", scenarioMessage: "", isSubmitting: false,
+      messages: [academicOpeningMessage(scenes[0], 0)], academic: { ...academic, scenes } } });
+  } catch (error) {
+    if (app.state.training.academic?.profileId !== academic.profileId) return;
+    app.setState({ training: { ...app.state.training, scenarioStatus: "error", isSubmitting: false,
+      scenarioMessage: `AI 场景生成失败：${error.message || "请重试。"}` } });
+  }
 }
 
 export function confirmAcademicPersonality(app, id) {
@@ -530,7 +543,7 @@ export function resetTrainingGame(app) {
 export async function finishTrainingGame(app) {
   const training = app.state.training;
   if (training.academic) {
-    if (training.isSubmitting || training.gameState !== "playing") return;
+    if (training.isSubmitting || training.gameState !== "playing" || !training.academic.scenes?.length) return;
     app.setState({
       training: {
         ...training, gameState: "finished", step: "finished", input: "", scenarioMessage: "",
@@ -639,7 +652,7 @@ function clearTrainingSessionState(training, partial = {}) {
 export async function submitTrainingGame(app, { userReply = "", forceEnd = false } = {}) {
   const training = app.state.training;
   const { academic } = training;
-  if (academic && (training.isSubmitting || training.gameState !== "playing" || !userReply)) return;
+  if (academic && (training.isSubmitting || training.gameState !== "playing" || !userReply || !academic.scenes?.[academic.sceneIndex])) return;
   const requestId = `training-reply-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const generatedScenario = training.generatedScenario;
   const config = getGameConfig(training);
@@ -647,9 +660,9 @@ export async function submitTrainingGame(app, { userReply = "", forceEnd = false
   const userMessage = userReply ? { role: "user", content: userReply } : null;
   const messages = userMessage ? [...training.messages, userMessage] : training.messages;
   const payload = academic ? {
-    sceneId: academic.sceneId,
-    observations: academic.observations,
-    messages
+    action: "score",
+    scene: academic.scenes[academic.sceneIndex],
+    answer: userReply
   } : {
     gameConfig: config,
     scene: config.scene,
@@ -678,7 +691,7 @@ export async function submitTrainingGame(app, { userReply = "", forceEnd = false
       input: userReply ? "" : training.input,
       isSubmitting: true,
       generationRequestId: requestId,
-      scenarioMessage: academic ? "对方正在回应…" : forceEnd ? "正在结算本轮..." : isVillainMode ? "正在判断本轮抗压结果..." : "正在判断本轮说服度...",
+      scenarioMessage: academic ? "正在分析本轮回答…" : forceEnd ? "正在结算本轮..." : isVillainMode ? "正在判断本轮抗压结果..." : "正在判断本轮说服度...",
       messages,
       devDebug: academic ? training.devDebug : {
         ...(training.devDebug || {}),
@@ -694,18 +707,23 @@ export async function submitTrainingGame(app, { userReply = "", forceEnd = false
     if (app.state.training.generationRequestId !== requestId) return;
     if (academic) {
       assertAiSource(result, "学术挑战");
-      if (!Array.isArray(result.observations) || !academicScenarios.some(({ id }) => id === result.sceneId) || !result.reply) throw new Error("学术挑战回复格式有误。");
-      const nextMessages = [...messages, { role: "assistant", content: result.reply, ...(result.sceneId !== academic.sceneId ? { sceneId: result.sceneId } : {}), source: result.replySource || result.source, ...(result.narrator ? { narration: result.narrator } : {}) }];
-      const observations = result.observations;
-      const finished = result.finished === true;
-      const updatedAcademic = { ...academic, observations, sceneId: result.sceneId };
+      const { observation } = result;
+      const scene = academic.scenes[academic.sceneIndex];
+      if (observation !== null && (!observation || observation.dimension !== scene.dimension || !Number.isInteger(observation.score) ||
+        observation.score < 1 || observation.score > 5 || typeof observation.evidence !== "string" || observation.evidence.length < 4 ||
+        !userReply.includes(observation.evidence))) throw new Error("学术挑战评分格式有误。");
+      const observations = observation ? [...academic.observations, observation] : academic.observations;
+      const sceneIndex = academic.sceneIndex + 1;
+      const finished = sceneIndex >= academic.scenes.length;
+      const nextMessages = finished ? messages : [...messages, academicOpeningMessage(academic.scenes[sceneIndex], sceneIndex)];
+      const updatedAcademic = { ...academic, observations, sceneIndex };
       app.setState({
         training: {
           ...app.state.training,
           gameState: finished ? "finished" : "playing",
           step: finished ? "finished" : "chat",
           messages: nextMessages,
-          round: Math.floor(nextMessages.length / 2) + 1,
+          round: sceneIndex + 1,
           scenarioMessage: "",
           isSubmitting: false,
           generationRequestId: "",

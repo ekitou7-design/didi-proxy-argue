@@ -993,7 +993,7 @@ export default class App {
       if (this.state.page !== "training" || this.state.training.academic?.profileId !== academic?.profileId ||
           this.state.training.messages !== messages) return;
       const anchor = this.root.querySelector(".training-review-card") ||
-        [...this.root.querySelectorAll(".training-message-bubble.from-user")].at(-1);
+        (academic?.scenes ? this.root.querySelector(".training-hud") : [...this.root.querySelectorAll(".training-message-bubble.from-user")].at(-1));
       if (!anchor) return;
       anchor.classList.add("academic-feedback-anchor");
       const effect = document.createElement("div");

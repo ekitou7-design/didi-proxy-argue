@@ -53,7 +53,7 @@ function TrainingIdlePage(session) {
               <circle cx="91" cy="38" r="5" fill="#21140f" stroke="none"/><circle cx="117" cy="38" r="5" fill="#21140f" stroke="none"/><circle cx="143" cy="38" r="5" fill="#21140f" stroke="none"/>
             </svg>
             <strong>学术人格挑战</strong>
-            <span class="training-lobby-copy">一路体验校园里的不同场合，<br>聊出属于你的学术人格。</span>
+            <span class="training-lobby-copy">五个独立的校园场景，<br>每幕接一句，聊出你的学术人格。</span>
             <span class="training-lobby-cta">开始挑战 <b aria-hidden="true">↗</b></span>
           </button>
         </div>
@@ -78,7 +78,7 @@ function TrainingIdlePage(session) {
         <div class="card-title-row">
           <div>
             <h2>学术人格挑战</h2>
-            <p>直接进入一场随机的校园争论，像平时聊天一样回复 AI，看看你是哪种学术人格。</p>
+            <p>五个随机的校园场景，每个场景只需回复一句，看看你是哪种学术人格。</p>
           </div>
         </div>
         <button class="primary-button compact-full-button" data-action="start-academic-training">直接开始挑战</button>
@@ -346,6 +346,23 @@ export function TrainingPreviewContent(session, config = getGameConfig(session),
 }
 
 function TrainingPlayingPage(session) {
+  if (session.academic && !session.academic.scenes?.length) {
+    return `
+      <div class="page realtime-chat-page training-chat-page">
+        <section class="realtime-settings-card training-settings-card training-hud">
+          <div class="training-hud-head">
+            <div>
+              <span class="persona-kicker">学术人格挑战</span>
+              <h2>${session.isSubmitting ? "准备五个新场景…" : "场景暂未就绪"}</h2>
+              <p role="status">${escapeHtml(session.scenarioMessage || "AI 正在创作新的校园故事。")}</p>
+            </div>
+            <button class="tiny-button" data-action="reset-training-game">退出挑战</button>
+          </div>
+          ${session.isSubmitting ? '<div class="training-persuasion-track"><i class="academic-loading-bar"></i></div>' : '<button class="primary-button compact-full-button" data-action="start-academic-training">重新生成场景</button>'}
+        </section>
+      </div>
+    `;
+  }
   const config = getGameConfig(session);
   return `
     <div class="page realtime-chat-page training-chat-page">
@@ -358,19 +375,23 @@ function TrainingPlayingPage(session) {
 }
 
 function AcademicTrainingHud(session) {
+  const index = session.academic.sceneIndex;
+  const scenes = session.academic.scenes;
+  const scene = scenes[index];
   return `
     <section class="realtime-settings-card training-settings-card training-hud">
       <div class="training-hud-head">
         <div>
           <span class="persona-kicker">学术人格挑战</span>
-          <h2>${academicScenarios.find(({ id }) => id === session.academic.sceneId)?.title || academicScenarios[0].title}</h2>
-          <p>第 ${session.messages.filter(({ sceneId }) => sceneId).length || 1} 天 · 正在了解你的应对风格 · 已交流 ${session.messages.filter(({ role }) => role === "user").length} 轮</p>
+          <h2>${escapeHtml(scene.title)}</h2>
+          <p>第 ${index + 1} / ${scenes.length} 回合 · 每幕只需回答一句</p>
         </div>
         <div class="training-status-actions">
           <button class="tiny-button" data-action="finish-training-game" ${session.isSubmitting ? "disabled" : ""}>结束并查看</button>
           <button class="tiny-button" data-action="reset-training-game">退出挑战</button>
         </div>
       </div>
+      <div class="training-persuasion-track"><i style="width:${index / scenes.length * 100}%"></i></div>
       ${session.scenarioMessage ? `<p class="section-note compact-status-note" role="status">${escapeHtml(session.scenarioMessage)}</p>` : ""}
     </section>
   `;
@@ -410,15 +431,18 @@ function TrainingChatPanel(session) {
   const config = session.academic
     ? { playerRoleKey: "A", aiRoleKey: "B", roleA: { name: "课题组成员" }, roleB: { name: academicOpponent } }
     : getGameConfig(session);
-  const messages = session.messages || [];
+  const generated = session.academic?.scenes;
+  const allMessages = session.messages || [];
+  const messages = generated && session.gameState === "playing" ? allMessages.slice(session.isSubmitting ? -2 : -1) : allMessages;
+  const scenarios = generated || academicScenarios;
   return `
     <section class="realtime-chat-panel training-dialog-panel" aria-label="${session.academic ? "学术争议对话" : "吵架训练对话"}">
       <div class="persona-chat-scroll realtime-chat-scroll training-chat-scroll">
-        ${session.academic ? `<p class="academic-narration"><b>第 1 天 · 场景旁白</b><br>${escapeHtml(academicScenarios.find(({ id }) => id === (messages[0]?.sceneId || session.academic.sceneId))?.intro || academicScenarios[0].intro)}</p>` : ""}
+        ${session.academic && !generated ? `<p class="academic-narration"><b>第 1 天 · 场景旁白</b><br>${escapeHtml(academicScenarios.find(({ id }) => id === (messages[0]?.sceneId || session.academic.sceneId))?.intro || academicScenarios[0].intro)}</p>` : ""}
         ${
           messages.length
             ? messages.map((message, index) => {
-                const scene = session.academic && academicScenarios.find(({ id }) => id === (messages.slice(0, index + 1).findLast((item) => item.sceneId)?.sceneId || session.academic.sceneId));
+                const scene = session.academic && scenarios.find(({ id }) => id === (messages.slice(0, index + 1).findLast((item) => item.sceneId)?.sceneId || session.academic.sceneId));
                 const narration = session.academic && message.narration ? `<p class="academic-narration">${escapeHtml(message.narration).replace(/\n/g, "<br>")}</p>` : "";
                 return narration + MessageBubble(message, session.feedbacks, index, config, session.academic ? scene?.opponent || academicOpponent : "");
               }).join("")
@@ -581,7 +605,7 @@ function ensureImportMetaEnv() {
 function TrainingInputBar(session) {
   return `
     <section class="realtime-input-bar training-input-boundary">
-      <textarea data-session-input="training" data-enter-action="training-submit" placeholder="${session.academic ? "像平常聊天一样回复就好…" : "以当前练习视角发言"}"${session.academic ? ` aria-label="回复学术挑战中的同学" maxlength="2000"${session.isSubmitting ? " readonly" : ""}` : ""}>${escapeHtml(session.input)}</textarea>
+      <textarea data-session-input="training" data-enter-action="training-submit" placeholder="${session.academic ? "根据这个场景，写一句你会说的话…" : "以当前练习视角发言"}"${session.academic ? ` aria-label="回复学术挑战中的同学" maxlength="2000"${session.isSubmitting ? " readonly" : ""}` : ""}>${escapeHtml(session.input)}</textarea>
       <button class="primary-button" data-action="training-submit" data-tour="training-submit" ${session.isSubmitting ? "disabled" : ""}>
         ${session.isSubmitting ? "判断中..." : session.academic && session.input && session.scenarioMessage.startsWith("AI 调用失败") ? "重试" : "发送"}
       </button>

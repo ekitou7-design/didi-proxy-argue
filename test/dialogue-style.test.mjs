@@ -8,7 +8,6 @@ import {
 import { buildPersonaSkillReplyPrompt } from "../server/personaReplySkill.mjs";
 import { buildTrainingGamePrompt, normalizeTrainingGameInput } from "../server/services/trainingGameService.mjs";
 import { handleAcademicTrainingReply } from "../server/services/academicTrainingService.mjs";
-import { academicOpening } from "../src/domain/academicPersonality.js";
 import { initialTrainingSession } from "../src/data/mockData.js";
 
 test("all four runtime modes use the same project dialogue skill", async () => {
@@ -30,11 +29,8 @@ test("all four runtime modes use the same project dialogue skill", async () => {
     buildTrainingScorePrompt({}),
     buildRandomTrainingScenarioPrompt()
   ]) assert.equal(prompt.system.split(dialogueStyle).length - 1, 1);
-  await handleAcademicTrainingReply({
-    sceneId: "meeting", observations: [],
-    messages: [{ role: "assistant", content: academicOpening, sceneId: "meeting" }, { role: "user", content: "先看原始资料。" }]
-  }, async ({ system }) => {
+  await handleAcademicTrainingReply({ action: "start" }, async ({ system }) => {
     assert.equal(system.split(dialogueStyle).length - 1, 1);
-    return { reply: "那你找找看。", observations: [{ dimension: 0, score: 1, evidence: "先看原始资料" }] };
+    return { scenes: Array.from({ length:5 }, (_,i) => ({title:"话题"+i,intro:"校园场景"+i,opponent:"同学"+i,opening:"你怎么看"+i})) };
   });
 });
