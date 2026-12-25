@@ -8,7 +8,7 @@ import TrainingPage from "../src/pages/TrainingPage.js";
 import { TrainingDesktopContext } from "../src/layout/appLayout.js";
 import { initialTrainingSession } from "../src/data/mockData.js";
 import {
-  academicScenarios, academicResults, academicFeedback, academicSessionSnapshot, academicTurnLimit, nearestAcademicPersonalities
+  academicScenarios, academicResults, academicFeedback, academicSessionSnapshot, academicTurnLimit, nearestAcademicPersonalities, settleAcademicPersonality, academicPersonalities
 } from "../src/domain/academicPersonality.js";
 
 const referenceVectors = [
@@ -125,7 +125,7 @@ test("animated changes reflect only actual first observations or updated scores"
   ]);
 });
 
-test("eight-turn ceiling finishes with insufficient evidence, never a made-up result", async () => {
+test("eight-turn ceiling always matches a real personality without making up observations", async () => {
   const messages = [firstMessage, user("我先找一手资料。")];
   for (let i = 1; i < academicTurnLimit; i++) messages.push(ai("请继续看看。"), user("好的"));
   const result = await handleAcademicTrainingReply({ sceneId: scenario.id, messages }, response([full[0]]));
@@ -133,6 +133,10 @@ test("eight-turn ceiling finishes with insufficient evidence, never a made-up re
   assert.equal(result.insufficient, true);
   assert.equal(result.observations.length, 1);
   assert.deepEqual(academicResults(result.observations).map(({ score }) => score), [1, null, null, null, null]);
+  const matched = settleAcademicPersonality({ observations: result.observations });
+  assert.ok(academicPersonalities.includes(matched.persona));
+  assert.equal(matched.persona.target[0], 1);
+  assert.deepEqual(matched.observations, [full[0]]);
 });
 
 test("controller retries original input, restores pending refresh and renders early complete or insufficient outcomes", async (t) => {
@@ -179,15 +183,23 @@ test("controller retries original input, restores pending refresh and renders ea
   }
   assert.equal(app.state.training.gameState, "finished");
   assert.match(TrainingPage(app.state.training), /哪句话更像你/);
-  confirmAcademicPersonality(app, "P12");
+  assert.equal(app.state.training.academic.persona.id, "P12");
   assert.match(TrainingPage(app.state.training), /兔个圆满/);
+  assert.match(TrainingPage(app.state.training), /保存为专属嘴替/);
+  confirmAcademicPersonality(app, "P16");
+  assert.match(TrainingPage(app.state.training), /气氛发动机/);
+  assert.doesNotMatch(TrainingPage(app.state.training), /哪句话更像你/);
   resetTrainingGame(app);
   assert.deepEqual(app.state.training, original);
   startAcademicTraining(app);
   await finishTrainingGame(app);
   assert.equal(app.state.training.gameState, "finished");
-  assert.match(TrainingPage(app.state.training), /这次还不能确定人格/);
-  assert.doesNotMatch(TrainingPage(app.state.training), /保存为专属嘴替/);
+  assert.ok(academicPersonalities.includes(app.state.training.academic.persona));
+  assert.deepEqual(app.state.training.academic.observations, []);
+  assert.match(TrainingPage(app.state.training), /娱乐默认匹配/);
+  assert.match(TrainingPage(app.state.training), /保存为专属嘴替/);
+  assert.match(TrainingPage(app.state.training), /灰点：暂未观察/);
+  assert.doesNotMatch(TrainingPage(app.state.training), /不能确定人格|你说：「/);
 });
 
 test("ordinary training settings remain; academic opens directly and actors and text escape render", () => {
@@ -218,3 +230,29 @@ test("ordinary training settings remain; academic opens directly and actors and 
 function makeApp(training) {
   return { state: { training }, setState(update) { Object.assign(this.state, update); } };
 }
+
+test("manual matching and legacy finished snapshot recover a result without changing evidence", async () => {
+  const app = makeApp(structuredClone(initialTrainingSession));
+  startAcademicTraining(app);
+  app.state.training.academic.observations = [full[0]];
+  app.state.training.messages.push(user(full[0].evidence), ai("行，那就按这个来。"));
+  await finishTrainingGame(app);
+  const result = app.state.training;
+  assert.equal(result.academic.persona.target[0], 1);
+  assert.match(TrainingPage(result), /保存为专属嘴替/);
+  assert.match(TrainingPage(result), /思考路径 · 1 \/ 5/);
+  assert.match(TrainingPage(result), /我先找一手资料/);
+  assert.match(TrainingPage(result), /灰点：暂未观察/);
+  assert.deepEqual(academicResults(result.academic.observations).map(({ score }) => score), [1, null, null, null, null]);
+  const legacy = JSON.parse(JSON.stringify(result));
+  legacy.academic.persona = null;
+  legacy.academic.candidates = [];
+  const restored = academicSessionSnapshot(legacy);
+  assert.equal(restored.academic.persona.id, result.academic.persona.id);
+  assert.deepEqual(restored.academic.observations, legacy.academic.observations);
+  assert.deepEqual(restored.messages, legacy.messages);
+  assert.match(TrainingPage(restored), /保存为专属嘴替/);
+  const alreadyDone = { ...legacy, academic: { ...legacy.academic, persona: academicPersonalities[15] } };
+  assert.equal(academicSessionSnapshot(alreadyDone).academic.persona.id, "P16");
+  assert.equal(academicSessionSnapshot(structuredClone(initialTrainingSession)), null);
+});

@@ -1,4 +1,4 @@
-import { academicDimensions, academicOpponent, academicScenarios, academicResults, academicTendency } from "../domain/academicPersonality.js";
+import { academicDimensions, academicOpponent, academicScenarios, academicResults, academicTendency, settleAcademicPersonality } from "../domain/academicPersonality.js";
 import { toneOptions, trainingDifficultyOptions, trainingGoalOptions } from "../data/mockData.js";
 import { ChatBubble } from "../components/ChatBubble.js";
 import { AiSourceBadge } from "../utils/aiSource.js";
@@ -632,44 +632,37 @@ function TrainingFinishedPage(session) {
 }
 
 function AcademicTrainingResult(session) {
-  const { persona, candidates, observations, insufficient } = session.academic;
+  const { persona, candidates, observations, insufficient } = session.academic.persona ? session.academic : settleAcademicPersonality(session.academic);
   const results = academicResults(observations);
   return `
     <div class="page training-game-page training-finished-page">
       <button class="tiny-button training-back-button" data-action="reset-training-game">退出挑战</button>
       <section class="training-review-card">
         <span class="persona-kicker">学术人格挑战</span>
-        ${persona ? `
-          <h2>${escapeHtml(persona.name)}</h2>
-          <p>${persona.id} · ${escapeHtml(persona.animal)} · 隐藏学科 ${escapeHtml(persona.discipline)}</p>
-          <p>${escapeHtml(persona.keyword)}</p>
-          ${AcademicRadar(results)}
-        ` : insufficient ? `
-          <h2>这次还不能确定人格</h2>
-          <p>已记录 ${results.filter(({ score }) => score !== null).length} 个维度的真实表现；其他维度暂时缺少依据。先保留已确认的倾向，不猜测结果。</p>
-        ` : `
-          <h2>哪句话更像你？</h2>
-          <p>几种人格与本场表现同样接近，请选一句更贴近你的描述。</p>
+        <h2>${escapeHtml(persona.name)}</h2>
+        <p>${persona.id} · ${escapeHtml(persona.animal)} · 隐藏学科 ${escapeHtml(persona.discipline)}</p>
+        <p>${escapeHtml(persona.keyword)}</p>
+        ${AcademicRadar(results)}
+        ${candidates.length > 1 ? `
+          <p>哪句话更像你？这两种人格同样接近，当前结果已可保存，也可选一句确认。</p>
           <div class="training-review-actions">
             ${candidates.map((candidate) => `<button class="secondary-button" data-action="confirm-academic-personality" data-persona-id="${candidate.id}">${escapeHtml(candidate.keyword)}</button>`).join("")}
           </div>
-        `}
-        <p>基于《南研万象》原图鉴维度设计的趣味衍生测验，未经科学验证为等效量表。</p>
+        ` : ""}
+        <p>基于《南研万象》原图鉴维度设计的趣味衍生测验，未经科学验证为等效量表。${insufficient ? (results.every(({ score }) => score === null) ? " 本次为娱乐默认匹配。" : " 本次为基于当前对话的趣味匹配。") : ""}</p>
       </section>
-      ${persona || insufficient ? `
         <section class="training-review-detail" aria-label="行为依据">
           ${results.map(({ score, evidence }, index) => score === null
-            ? ReviewBlock(academicDimensions[index].label, "未观察到足够的行为证据")
+            ? ReviewBlock(academicDimensions[index].label, "暂未观察")
             : ReviewBlock(`${academicDimensions[index].label} · ${Number(score.toFixed(2))} / 5`, `${academicTendency(index, score)}。你说：「${evidence}」`)
           ).join("")}
         </section>
-      ` : ""}
       <section class="training-finished-transcript">
         <h3>本局对话</h3>
         ${TrainingChatPanel(session)}
       </section>
       <section class="training-review-actions">
-        ${persona ? '<button class="primary-button" data-action="save-academic-persona">保存为专属嘴替</button>' : ""}
+        <button class="primary-button" data-action="save-academic-persona">保存为专属嘴替</button>
         <button class="secondary-button warm" data-action="start-academic-training">再来一局</button>
       </section>
     </div>
@@ -689,12 +682,17 @@ function AcademicRadar(observations) {
         const [x, y] = point(index, 80);
         return `<line x1="170" y1="110" x2="${x}" y2="${y}" stroke="currentColor" opacity=".22"/>`;
       }).join("")}
-      <polygon points="${polygon(observations.map(({ score }) => score * 16))}" fill="#ea573c" fill-opacity=".25" stroke="#b73721" stroke-width="2"/>
+      <polygon points="${polygon(observations.map(({ score }) => (score ?? 3) * 16))}" fill="#ea573c" fill-opacity="${observations.some(({ score }) => score === null) ? ".12" : ".25"}" stroke="#b73721" stroke-width="2"${observations.some(({ score }) => score === null) ? ' stroke-dasharray="4 4"' : ""}/>
+      ${observations.map(({ score }, index) => {
+        const [x, y] = point(index, (score ?? 3) * 16);
+        return `<circle cx="${x}" cy="${y}" r="3" fill="${score === null ? "#999" : "#b73721"}"/>`;
+      }).join("")}
       ${academicDimensions.map(({ label }, index) => {
         const [x, y] = point(index, 102);
-        return `<text x="${x}" y="${y + 5}" text-anchor="middle" fill="currentColor" font-size="12">${label} ${Number(observations[index].score.toFixed(2))}</text>`;
+        return `<text x="${x}" y="${y + 5}" text-anchor="middle" fill="currentColor" font-size="12">${label} ${observations[index].score === null ? "–" : Number(observations[index].score.toFixed(2))}</text>`;
       }).join("")}
     </svg>
+    ${observations.some(({ score }) => score === null) ? "<p>灰点：暂未观察，图中以中点作参照。</p>" : ""}
   `;
 }
 

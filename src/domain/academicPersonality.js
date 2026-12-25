@@ -87,6 +87,8 @@ export function academicSessionSnapshot(training) {
   const pending = training.isSubmitting && training.messages.at(-1)?.role === "user";
   return {
     ...training,
+    academic: training.gameState === "finished" && !training.academic.persona
+      ? settleAcademicPersonality(training.academic) : training.academic,
     messages: pending ? training.messages.slice(0, -1) : training.messages,
     input: pending ? training.messages.at(-1).content : training.input,
     isSubmitting: false,
@@ -97,6 +99,7 @@ export function academicSessionSnapshot(training) {
 }
 
 export function academicTendency(index, score) {
+  if (score == null) return "暂未观察";
   const anchors = academicDimensions[index].anchors;
   const rounded = Math.round(score);
   return rounded === 3 ? `介于「${anchors[1]}」与「${anchors[2]}」之间` : anchors[[1, 2, 4, 5].indexOf(rounded)];
@@ -112,4 +115,20 @@ export function nearestAcademicPersonalities(scores) {
   );
   const minimum = Math.min(...distances);
   return academicPersonalities.filter((_, index) => Math.abs(distances[index] - minimum) < 1e-9);
+}
+
+// Observed dimensions decide the closest profile; only break ties using neutral 3
+// on unknown dimensions. This is a playful match, never an invented observation.
+export function settleAcademicPersonality(academic) {
+  const results = academicResults(academic.observations);
+  const scores = results.map(({ score }) => score);
+  const insufficient = scores.some((score) => score === null);
+  const distance = (persona, missing) => persona.target.reduce((sum, target, index) =>
+    sum + ((scores[index] === null) === missing ? ((scores[index] ?? 3) - target) ** 2 : 0), 0);
+  const ordered = insufficient
+    ? [...academicPersonalities].sort((a, b) => distance(a, false) - distance(b, false) || distance(a, true) - distance(b, true))
+    : nearestAcademicPersonalities(scores);
+  const persona = ordered[0];
+  const candidates = persona.id === "P12" ? [persona, academicPersonalities.find(({ id }) => id === "P16")] : [persona];
+  return { ...academic, insufficient, candidates, persona };
 }

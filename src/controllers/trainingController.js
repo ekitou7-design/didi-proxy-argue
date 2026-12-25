@@ -1,8 +1,7 @@
 import {
   academicScenarios,
   academicFeedback,
-  academicResults,
-  nearestAcademicPersonalities
+  settleAcademicPersonality
 } from "../domain/academicPersonality.js";
 import {
   buildScenarioFromGameConfig,
@@ -491,9 +490,9 @@ export function startAcademicTraining(app) {
 export function confirmAcademicPersonality(app, id) {
   const training = app.state.training;
   const academic = training.academic;
-  if (training.gameState !== "finished" || !academic || academic.persona) return;
+  if (training.gameState !== "finished" || !academic || academic.candidates.length < 2) return;
   const persona = academic.candidates.find((item) => item.id === id);
-  if (persona) app.setState({ training: { ...training, academic: { ...academic, persona } } });
+  if (persona) app.setState({ training: { ...training, academic: { ...academic, persona, candidates: [persona] } } });
 }
 
 export function resetTrainingGame(app) {
@@ -532,13 +531,10 @@ export async function finishTrainingGame(app) {
   const training = app.state.training;
   if (training.academic) {
     if (training.isSubmitting || training.gameState !== "playing") return;
-    const results = academicResults(training.academic.observations);
-    const ready = results.every(({ score }) => score !== null);
-    const candidates = ready ? nearestAcademicPersonalities(results.map(({ score }) => score)) : [];
     app.setState({
       training: {
         ...training, gameState: "finished", step: "finished", input: "", scenarioMessage: "",
-        academic: { ...training.academic, insufficient: !ready, candidates, persona: candidates.length === 1 ? candidates[0] : null }
+        academic: settleAcademicPersonality(training.academic)
       }
     });
     return;
@@ -701,10 +697,8 @@ export async function submitTrainingGame(app, { userReply = "", forceEnd = false
       if (!Array.isArray(result.observations) || !academicScenarios.some(({ id }) => id === result.sceneId) || !result.reply) throw new Error("学术挑战回复格式有误。");
       const nextMessages = [...messages, { role: "assistant", content: result.reply, ...(result.sceneId !== academic.sceneId ? { sceneId: result.sceneId } : {}), source: result.replySource || result.source, ...(result.narrator ? { narration: result.narrator } : {}) }];
       const observations = result.observations;
-      const scores = academicResults(observations).map(({ score }) => score);
-      const ready = scores.every((score) => score !== null);
       const finished = result.finished === true;
-      const candidates = finished && ready ? nearestAcademicPersonalities(scores) : [];
+      const updatedAcademic = { ...academic, observations, sceneId: result.sceneId };
       app.setState({
         training: {
           ...app.state.training,
@@ -715,14 +709,7 @@ export async function submitTrainingGame(app, { userReply = "", forceEnd = false
           scenarioMessage: "",
           isSubmitting: false,
           generationRequestId: "",
-          academic: {
-            ...academic,
-            observations,
-            sceneId: result.sceneId,
-            insufficient: finished && !ready,
-            candidates,
-            persona: candidates.length === 1 ? candidates[0] : null
-          }
+          academic: finished ? settleAcademicPersonality(updatedAcademic) : updatedAcademic
         }
       });
       app.showAcademicFeedback?.(academicFeedback(academic.observations, observations));

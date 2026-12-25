@@ -108,7 +108,7 @@ export function saveAcademicPersona(app) {
   if (gameState !== "finished" || !academic?.persona) return;
   const { id, name, animal, discipline, keyword } = academic.persona;
   const results = academicResults(academic.observations);
-  const tendencies = results.map(({ score }, index) => academicTendency(index, score));
+  const tendencies = results.flatMap(({ score }, index) => score === null ? [] : [academicTendency(index, score)]);
   const summary = `${animal} · ${discipline} · ${keyword}`;
   const profile = {
     id: academic.profileId,
@@ -124,8 +124,8 @@ export function saveAcademicPersona(app) {
     scores: Object.fromEntries(academicDimensions.map(({ label }, index) => [label, results[index].score])),
     styleProfile: {
       tone: "就事论事，保留个人表达分寸",
-      logicStyle: tendencies[0],
-      replyStrategy: tendencies.join("；"),
+      logicStyle: results[0].score === null ? keyword : academicTendency(0, results[0].score),
+      replyStrategy: tendencies.join("；") || keyword,
       commonPhrases: [],
       avoidWords: ["人身攻击", "威胁"],
       profileSummary: summary
