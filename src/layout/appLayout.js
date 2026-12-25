@@ -7,7 +7,7 @@ import { escapeAttr, escapeHtml } from "../utils/html.js";
 export function TopNav(activePage) {
   return `
     <nav class="web-top-nav" aria-label="顶部导航">
-      <button class="web-brand" data-page="temp">
+      <button class="web-brand" data-page="home" aria-label="回到首页">
         <img src="/public/app-logo.svg" alt="" />
         <span>滴滴代吵</span>
       </button>
@@ -69,6 +69,8 @@ export function DesktopSidebar(state) {
 }
 
 export function DesktopContextPanel(state) {
+  if (state.page === "home") return SimpleDesktopContext("滴滴代吵", "有气势，不越界；有逻辑，不内耗。");
+  if (state.page === "personaDistill" || state.page === "personaTest") return SimpleDesktopContext("专属嘴替", "创建自己的嘴替人格，再让它按你的方式接话。");
   if (state.page === "persona") return PersonaDesktopContext(state.proxyPersona);
   if (state.page === "training") return TrainingDesktopContext(state.training);
   if (state.page === "records") return SimpleDesktopContext("记录", "这里会沉淀你的临时吵、专属嘴替和训练结果。");
@@ -104,9 +106,6 @@ export function PersonaDesktopContext(proxyPersona) {
       <div class="desktop-tag-row">
         ${getProfileTagsForLayout(profile).map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}
       </div>
-      <button class="secondary-button warm compact-full-button" data-action="open-persona-create" data-tour="persona-create">创建 / 切换人格</button>
-      <button class="secondary-button compact-full-button" data-page="personaDistill" data-tour="persona-distill">上传 txt 蒸馏</button>
-      <button class="secondary-button compact-full-button" data-page="personaTest" data-tour="persona-test">做人格测试</button>
       <div data-tour="persona-reply-settings" data-tour-priority="1">
         <h3>生成策略</h3>
         ${DesktopChipGroup("proxyPersona.replyForm", "mode", proxyReplyModes, proxyPersona.replyForm.mode)}

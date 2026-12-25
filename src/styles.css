@@ -4290,3 +4290,91 @@ textarea:focus {
 .academic-loading-bar { width: 32%; animation: academic-loading 1.4s ease-in-out infinite alternate; }
 @keyframes academic-loading { from { transform: translateX(0); } to { transform: translateX(210%); } }
 @media (prefers-reduced-motion: reduce) { .academic-loading-bar { animation: none; } }
+
+/* Shared scroll and edge treatment: keep comic shadows inside their own cards. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #b6aa9e transparent;
+}
+*::-webkit-scrollbar { width: 6px; height: 6px; }
+*::-webkit-scrollbar-track,
+.training-chat-scroll::-webkit-scrollbar-track { background: transparent; border: 0; }
+*::-webkit-scrollbar-thumb,
+.training-chat-scroll::-webkit-scrollbar-thumb { background: #b6aa9e; border: 0; border-radius: 10px; }
+.training-chat-scroll::-webkit-scrollbar { width: 6px; }
+.page-scroll, .training-chat-scroll { scrollbar-gutter: auto; }
+.realtime-chat-scroll, .persona-chat-scroll { padding-inline: 7px; padding-bottom: 10px; }
+button:focus-visible, [role="button"]:focus-visible, summary:focus-visible { outline: 2px dashed var(--ink); outline-offset: 3px; }
+button:disabled { cursor: not-allowed; opacity: .56; transform: none; }
+.records-page .danger-lite, .records-group-head .tiny-button { background: #f5d3d0; color: #9c2822; }
+.static-strip { cursor: default; box-shadow: none; }
+.training-review-actions { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.training-finished-page { padding-bottom: 24px; }
+
+/* One academic scene is a compact interaction, not an empty long chat log. */
+.academic-challenge-page {
+  grid-template-rows: auto minmax(0, max-content) auto;
+  align-content: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 800px;
+  margin-inline: auto;
+}
+.academic-preparing-page { grid-template-rows: auto; align-content: center; }
+.academic-challenge-page .training-hud { overflow: visible; }
+.academic-challenge-page .training-dialog-panel { min-height: 0; }
+.academic-challenge-page .training-chat-scroll { gap: 14px; padding: 14px 8px 12px; }
+.academic-challenge-page .academic-narration {
+  width: min(100%, 620px);
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 12px 14px;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.55;
+  background: #eee6da;
+  color: var(--ink);
+}
+.academic-challenge-page .training-message-bubble .chat-bubble-body p { font-size: 16px; line-height: 1.6; }
+.academic-challenge-page .training-hud.academic-feedback-anchor .academic-feedback-float { top: calc(100% + 16px); }
+.academic-result-page { width: 100%; max-width: 860px; }
+.academic-result-hero { background: var(--green); padding: clamp(14px, 3vw, 24px); }
+.academic-result-main { display: grid; align-items: center; gap: 8px; }
+.academic-result-name h2 { font-size: clamp(28px, 4vw, 42px); line-height: 1.15; margin: 14px 0; }
+.academic-result-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.academic-result-tags span { padding: 5px 9px; background: var(--white); border: 1.5px solid var(--ink); border-radius: 999px; font-size: 12px; font-weight: 800; }
+.academic-result-hero .academic-result-keyword { margin: 12px 0; font-size: 16px; color: var(--ink); }
+.academic-result-chart .academic-radar { width: min(100%, 310px); margin: 0 auto; }
+.academic-result-chart p { text-align: center; font-size: 12px; }
+.academic-result-actions { margin: 14px 0 0; }
+.academic-result-hero .academic-result-note { margin-top: 14px; font-size: 12px; font-weight: 500; line-height: 1.45; }
+.academic-result-details { border: 2px solid var(--ink); border-radius: 13px; background: var(--white); padding: 12px; }
+.academic-result-details > summary { cursor: pointer; font-weight: 800; }
+.academic-result-details > summary span { float: right; font-size: 12px; color: var(--muted); font-weight: 500; }
+.academic-result-details .training-review-detail { box-shadow: none; border: 0; background: transparent; padding: 12px 0 0; }
+.academic-result-details[open] > summary { margin-bottom: 8px; }
+.empty-profile-card .persona-header-actions { grid-template-columns: 1fr; }
+
+@media (min-width: 768px) {
+  .desktop-sidebar, .desktop-context { padding: 0 7px 7px 0; }
+  .desktop-workspace:has(.academic-challenge-page, .academic-result-page) { grid-template-columns: minmax(180px, 260px) minmax(0, 1fr); }
+  .desktop-workspace:has(.academic-challenge-page, .academic-result-page) .desktop-context { display: none; }
+  .academic-result-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .persona-sheet-backdrop { position: fixed; align-items: center; justify-content: center; padding: 24px; overflow: auto; }
+  .persona-create-sheet, .persona-info-sheet, .feishu-settings-sheet, .reply-settings-sheet {
+    width: min(100%, 680px);
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    overflow-y: auto;
+  }
+  .persona-create-sheet.compact-settings-sheet, .reply-settings-sheet { max-width: 560px; }
+}
+@media (max-width: 767px) {
+  .tiny-button { min-height: 34px; }
+  .academic-challenge-page { gap: 12px; }
+  .academic-challenge-page .training-status-actions { gap: 6px; grid-template-columns: 1fr; }
+  .academic-challenge-page .training-hud h2 { font-size: 19px; }
+  .academic-result-actions { gap: 8px; }
+  .academic-result-actions button { font-size: 13px; padding-inline: 8px; }
+  .academic-result-chart .academic-radar { max-height: 205px; }
+}

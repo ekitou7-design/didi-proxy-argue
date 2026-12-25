@@ -79,7 +79,7 @@ import {
 } from "./data/mockData.js";
 
 const pageTitles = {
-  home: "临时吵",
+  home: "首页",
   temp: "临时吵",
   persona: "专属嘴替",
   personaDistill: "蒸馏自己",
@@ -482,6 +482,26 @@ export default class App {
   }
 
   handleKeyDown(event) {
+    const dialog = this.root.querySelector('[role="dialog"]');
+    if (dialog) {
+      if (event.key === "Escape") {
+        const close = dialog.querySelector('button[data-action^="close-"]');
+        if (close) { event.preventDefault(); close.click(); return; }
+      }
+      if (event.key === "Tab") {
+        const controls = [...dialog.querySelectorAll('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),a[href]')].filter((item) => item.getClientRects().length);
+        const first = controls[0], last = controls.at(-1);
+        if (!first) return;
+        if (!dialog.contains(document.activeElement) || (event.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+          return;
+        }
+      }
+    }
+    if (event.target.matches('.record-card-header') && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault(); event.target.click(); return;
+    }
     const action = event.target.dataset.enterAction;
     if (!action || event.key !== "Enter" || event.shiftKey || event.isComposing) return;
 
@@ -646,7 +666,7 @@ export default class App {
 
   deleteHistoryRecord(source, id) {
     const config = getHistoryConfig(source);
-    if (!config || !id) return;
+    if (!config || !id || !window.confirm("删除这条记录？")) return;
     const current = config.get(this.state);
     const next = current.filter((item) => String(item.id) !== String(id));
     writeJson(config.storageKey, next);
@@ -677,7 +697,7 @@ export default class App {
 
   clearHistorySource(source) {
     const config = getHistoryConfig(source);
-    if (!config) return;
+    if (!config || !window.confirm("清空这一类的全部记录？此操作无法撤销。")) return;
     writeJson(config.storageKey, []);
     this.setState({
       ...config.set(this.state, []),
@@ -892,6 +912,11 @@ export default class App {
         </div>
       </div>
     `;
+    const dialog = this.root.querySelector('[role="dialog"]');
+    if (dialog) {
+      dialog.setAttribute("aria-modal", "true");
+      if (!dialog.contains(document.activeElement)) dialog.querySelector('button[data-action^="close-"],button:not(:disabled)')?.focus({ preventScroll: true });
+    }
     this.scrollChatAreasToBottom();
     this.positionOnboardingCoach();
   }

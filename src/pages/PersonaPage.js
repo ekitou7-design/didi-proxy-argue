@@ -13,7 +13,6 @@ export default function PersonaPage(state) {
       ${PersonaHeader(activeProfile)}
       ${hasProfile ? PersonaChatPanel(state, activeProfile) : EmptyPersonaState()}
       ${hasProfile ? PersonaInputBar(state) : EmptyCreateActions()}
-      ${hasProfile ? FloatingFeishuButton() : ""}
       ${state.personaInfoOpen && activeProfile ? PersonaInfoSheet(activeProfile) : ""}
       ${state.createSheetOpen ? PersonaCreateSheet(state, activeProfile) : ""}
       ${state.replySettingsOpen ? ReplySettingsSheet(state) : ""}
@@ -32,8 +31,6 @@ function PersonaHeader(profile) {
         </div>
         <div class="persona-header-actions">
           <button class="secondary-button compact-action" data-action="open-persona-create" data-tour="persona-create">创建嘴替</button>
-          <button class="tiny-button" data-page="personaDistill" data-tour="persona-distill">上传蒸馏</button>
-          <button class="tiny-button" data-page="personaTest" data-tour="persona-test">人格测试</button>
           <button class="tiny-button" data-action="open-feishu-settings" data-tour="persona-feishu">飞书设置</button>
         </div>
       </section>
@@ -99,8 +96,6 @@ function PersonaInfoSheet(profile) {
         </div>
 
         <div class="persona-info-actions">
-          <button class="tiny-button" data-page="personaDistill" data-tour="persona-distill">上传蒸馏</button>
-          <button class="tiny-button" data-page="personaTest" data-tour="persona-test">人格测试</button>
           <button class="tiny-button" data-action="open-feishu-settings" data-tour="persona-feishu">飞书设置</button>
         </div>
       </div>
@@ -170,13 +165,6 @@ function FeishuBubbleAction(turn, status) {
   `;
 }
 
-function FloatingFeishuButton() {
-  return `
-    <button class="floating-feishu-button" data-action="open-feishu-settings" data-tour="persona-feishu" aria-label="飞书设置" title="飞书设置">
-      飞
-    </button>
-  `;
-}
 
 function getLatestAssistantTurn(state) {
   return [...(state.chatTurns || [])].reverse().find((turn) => turn.role === "assistant" && getMessageContent(turn));

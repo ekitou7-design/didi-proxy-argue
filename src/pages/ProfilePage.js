@@ -32,16 +32,16 @@ export default function ProfilePage({ preferences, feishu = {} }) {
 
       <section class="profile-section">
         <h2>隐私数据</h2>
-        <button class="list-strip">聊天内容：仅用于当前 Demo 预览</button>
-        <button class="list-strip">测试结果：保存在浏览器 localStorage</button>
-        <button class="list-strip">敏感信息：粘贴前建议删掉姓名、电话、地址</button>
+        <div class="list-strip static-strip">聊天内容：仅用于当前 Demo 预览</div>
+        <div class="list-strip static-strip">测试结果：保存在浏览器 localStorage</div>
+        <div class="list-strip static-strip">敏感信息：粘贴前建议删掉姓名、电话、地址</div>
       </section>
 
       <section class="profile-section">
         <h2>使用说明</h2>
-        <button class="list-strip">对方说一句，你输入一句，App 一轮一轮帮你接话</button>
-        <button class="list-strip">先看话术分析，再选稳妥版、强硬版或嘴替版</button>
-        <button class="list-strip">重点是守住主线，不是把冲突无限升级</button>
+        <div class="list-strip static-strip">对方说一句，你输入一句，App 一轮一轮帮你接话</div>
+        <div class="list-strip static-strip">先看话术分析，再选稳妥版、强硬版或嘴替版</div>
+        <div class="list-strip static-strip">重点是守住主线，不是把冲突无限升级</div>
         <button class="list-strip" data-action="reset-onboarding">重新查看新手攻略</button>
       </section>
 

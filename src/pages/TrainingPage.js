@@ -348,7 +348,7 @@ export function TrainingPreviewContent(session, config = getGameConfig(session),
 function TrainingPlayingPage(session) {
   if (session.academic && !session.academic.scenes?.length) {
     return `
-      <div class="page realtime-chat-page training-chat-page">
+      <div class="page realtime-chat-page training-chat-page academic-challenge-page academic-preparing-page">
         <section class="realtime-settings-card training-settings-card training-hud">
           <div class="training-hud-head">
             <div>
@@ -365,7 +365,7 @@ function TrainingPlayingPage(session) {
   }
   const config = getGameConfig(session);
   return `
-    <div class="page realtime-chat-page training-chat-page">
+    <div class="page realtime-chat-page training-chat-page ${session.academic ? "academic-challenge-page" : ""}">
       ${session.academic ? AcademicTrainingHud(session) : TrainingGameHud(session)}
       ${TrainingChatPanel(session)}
       ${TrainingInputBar(session)}
@@ -384,7 +384,7 @@ function AcademicTrainingHud(session) {
         <div>
           <span class="persona-kicker">学术人格挑战</span>
           <h2>${escapeHtml(scene.title)}</h2>
-          <p>第 ${index + 1} / ${scenes.length} 回合 · 每幕只需回答一句</p>
+          <p>第 ${index + 1} / ${scenes.length} 回合</p>
         </div>
         <div class="training-status-actions">
           <button class="tiny-button" data-action="finish-training-game" ${session.isSubmitting ? "disabled" : ""}>结束并查看</button>
@@ -641,14 +641,14 @@ function TrainingFinishedPage(session) {
         ${ReviewBlock("下一轮建议", review.nextAdvice)}
       </section>
 
-      <section class="training-finished-transcript">
-        <h3>本局对话</h3>
-        ${TrainingChatPanel(session)}
-      </section>
-
       <section class="training-review-actions">
         <button class="primary-button" data-action="restart-training-game">再来一局</button>
         <button class="secondary-button warm" data-action="reset-training-game">换个场景</button>
+      </section>
+
+      <section class="training-finished-transcript">
+        <h3>本局对话</h3>
+        ${TrainingChatPanel(session)}
       </section>
       ${TrainingDevDebugPanel(session)}
     </div>
@@ -658,37 +658,45 @@ function TrainingFinishedPage(session) {
 function AcademicTrainingResult(session) {
   const { persona, candidates, observations, insufficient } = session.academic.persona ? session.academic : settleAcademicPersonality(session.academic);
   const results = academicResults(observations);
+  const observed = results.filter(({ score }) => score !== null).length;
   return `
-    <div class="page training-game-page training-finished-page">
+    <div class="page training-game-page training-finished-page academic-result-page">
       <button class="tiny-button training-back-button" data-action="reset-training-game">退出挑战</button>
-      <section class="training-review-card">
-        <span class="persona-kicker">学术人格挑战</span>
-        <h2>${escapeHtml(persona.name)}</h2>
-        <p>${persona.id} · ${escapeHtml(persona.animal)} · 隐藏学科 ${escapeHtml(persona.discipline)}</p>
-        <p>${escapeHtml(persona.keyword)}</p>
-        ${AcademicRadar(results)}
+      <section class="training-review-card academic-result-hero">
+        <div class="academic-result-main">
+          <div class="academic-result-name">
+            <span class="persona-kicker">人格揭晓 · ${escapeHtml(persona.id)}</span>
+            <h2>${escapeHtml(persona.name)}</h2>
+            <div class="academic-result-tags"><span>${escapeHtml(persona.animal)}</span><span>隐藏学科 · ${escapeHtml(persona.discipline)}</span></div>
+            <p class="academic-result-keyword">${escapeHtml(persona.keyword)}</p>
+          </div>
+          <div class="academic-result-chart">${AcademicRadar(results)}</div>
+        </div>
         ${candidates.length > 1 ? `
           <p>哪句话更像你？这两种人格同样接近，当前结果已可保存，也可选一句确认。</p>
           <div class="training-review-actions">
             ${candidates.map((candidate) => `<button class="secondary-button" data-action="confirm-academic-personality" data-persona-id="${candidate.id}">${escapeHtml(candidate.keyword)}</button>`).join("")}
           </div>
         ` : ""}
-        <p>基于《南研万象》原图鉴维度设计的趣味衍生测验，未经科学验证为等效量表。${insufficient ? (results.every(({ score }) => score === null) ? " 本次为娱乐默认匹配。" : " 本次为基于当前对话的趣味匹配。") : ""}</p>
+        <div class="training-review-actions academic-result-actions">
+          <button class="primary-button" data-action="save-academic-persona">保存为专属嘴替</button>
+          <button class="secondary-button warm" data-action="start-academic-training">再来一局</button>
+        </div>
+        <p class="academic-result-note">基于《南研万象》原图鉴维度设计的趣味衍生测验，未经科学验证为等效量表。${insufficient ? (observed === 0 ? " 本次为娱乐默认匹配。" : " 本次为基于当前对话的趣味匹配。") : ""}</p>
       </section>
+      <details class="academic-result-details">
+        <summary>五维行为依据 <span>${observed} / 5 项已观察</span></summary>
         <section class="training-review-detail" aria-label="行为依据">
           ${results.map(({ score, evidence }, index) => score === null
             ? ReviewBlock(academicDimensions[index].label, "暂未观察")
             : ReviewBlock(`${academicDimensions[index].label} · ${Number(score.toFixed(2))} / 5`, `${academicTendency(index, score)}。你说：「${evidence}」`)
           ).join("")}
         </section>
-      <section class="training-finished-transcript">
-        <h3>本局对话</h3>
+      </details>
+      <details class="academic-result-details training-finished-transcript">
+        <summary>本局对话 <span>${session.messages.length} 条消息</span></summary>
         ${TrainingChatPanel(session)}
-      </section>
-      <section class="training-review-actions">
-        <button class="primary-button" data-action="save-academic-persona">保存为专属嘴替</button>
-        <button class="secondary-button warm" data-action="start-academic-training">再来一局</button>
-      </section>
+      </details>
     </div>
   `;
 }
